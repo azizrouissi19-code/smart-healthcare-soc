@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Smart Healthcare Guide</title>
+<style>
+  :root {
+    --bg: #f5f7f8; --surface: #fff; --text: #16242e; --muted: #5d6c77; --border: #dfe6ea;
+    --teal: #0f766e; --teal-bg: #e6f4f2; --soap: #7b4fb8; --rest: #1f6fd1; --gql: #d6338a; --grpc: #0f8a7e;
+    --warn-bg: #fff4e0; --warn: #8a5300; --crit: #c62828; --code-bg: #eef2f4;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0f171c; --surface: #16222a; --text: #e3ebef; --muted: #9db0bc; --border: #2a3a44;
+      --teal: #4fc3b6; --teal-bg: #14302d; --warn-bg: #33270f; --warn: #f3c46b; --code-bg: #1d2c35;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.6 "Segoe UI", system-ui, sans-serif; }
+  .wrap { max-width: 920px; margin: 0 auto; padding: 32px 16px 80px; }
+  header h1 { font-size: 32px; margin: 0 0 6px; }
+  header p { color: var(--muted); margin: 0; }
+  nav.toc { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px 18px; margin: 24px 0; }
+  nav.toc ol { margin: 6px 0 0; padding-left: 20px; columns: 2; column-gap: 32px; }
+  nav.toc a { color: var(--teal); text-decoration: none; }
+  section { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 22px 24px; margin: 18px 0; }
+  h2 { font-size: 22px; margin: 0 0 12px; }
+  h3 { font-size: 17px; margin: 22px 0 6px; }
+  p { margin: 8px 0; }
+  code { background: var(--code-bg); padding: 1px 6px; border-radius: 5px; font-size: 14px; font-family: Consolas, ui-monospace, monospace; }
+  pre { background: var(--code-bg); padding: 12px 14px; border-radius: 8px; overflow-x: auto; font-size: 13.5px; }
+  .story { background: var(--teal-bg); border-radius: 10px; padding: 14px 18px; }
+  .tip { background: var(--warn-bg); color: var(--text); border-radius: 10px; padding: 12px 16px; margin: 12px 0; }
+  .tip b { color: var(--warn); }
+  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  .card { border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
+  .card h3 { margin-top: 0; }
+  .tag { display: inline-block; font-size: 12px; font-weight: 700; color: #fff; padding: 1px 8px; border-radius: 5px; margin-right: 6px; vertical-align: 2px; }
+  .SOAP { background: var(--soap); } .REST { background: var(--rest); } .GraphQL { background: var(--gql); } .gRPC { background: var(--grpc); } .GW { background: var(--teal); }
+  table { width: 100%; border-collapse: collapse; font-size: 15px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: .03em; }
+  .say { border-left: 3px solid var(--teal); padding: 4px 0 4px 12px; margin: 8px 0; font-style: italic; }
+  .say::before { content: "Ce que je dis : "; font-style: normal; font-weight: 600; color: var(--teal); }
+  ol.steps > li { margin-bottom: 14px; }
+  details { border: 1px solid var(--border); border-radius: 8px; padding: 10px 14px; margin: 8px 0; }
+  details summary { cursor: pointer; font-weight: 600; }
+  details p { margin: 8px 0 2px; }
+  svg { width: 100%; height: auto; }
+  svg text { fill: var(--text); font-family: "Segoe UI", sans-serif; }
+  svg .box { fill: var(--surface); stroke: var(--border); }
+  svg .muted { fill: var(--muted); }
+  svg .line { stroke: var(--muted); }
+  .check li { list-style: "☐  "; }
+  @media (max-width: 680px) { .grid { grid-template-columns: 1fr; } nav.toc ol { columns: 1; } section { padding: 18px 16px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>Smart Healthcare: soutenance guide</h1>
+  <p>Understand the project, demonstrate it, and answer the jury. Project folder: <code>C:\Users\HP\Downloads\SmartHealthcare_SOC</code></p>
+</header>
+
+<nav class="toc"><b>Contents</b>
+  <ol>
+    <li><a href="#story">The project in one story</a></li>
+    <li><a href="#concepts">The 4 protocols, simply</a></li>
+    <li><a href="#archi">Architecture</a></li>
+    <li><a href="#workflow">The workflow (Partie A)</a></li>
+    <li><a href="#gateway">Gateway, security, Docker (Partie B)</a></li>
+    <li><a href="#files">Which file to open if asked</a></li>
+    <li><a href="#before">Before the soutenance</a></li>
+    <li><a href="#demo">Demo script, click by click</a></li>
+    <li><a href="#planb">If something breaks</a></li>
+    <li><a href="#qa">Likely jury questions</a></li>
+  </ol>
+</nav>
+
+<!-- 1 -->
+<section id="story">
+  <h2>1. The project in one story</h2>
+  <div class="story">
+    <p><b>Ahmed (patient P001)</b> has heart failure and lives at home. He wears a sensor that sends his heart rate, oxygen, temperature and so on every second.</p>
+    <p>Suddenly his heart rate drops to 18 bpm. In about 10 ms the system detects it. Then, with no human action, it automatically:</p>
+    <ol>
+      <li>reads his certified medical record (blood group, allergies),</li>
+      <li>checks his CNAM insurance rights,</li>
+      <li>sends an ambulance to his address,</li>
+      <li>books an urgent cardiology appointment,</li>
+      <li>issues a signed care sheet (feuille de soins),</li>
+      <li>and shows the doctor a complete emergency file on the dashboard.</li>
+    </ol>
+    <p>All of this takes about <b>100 ms</b>.</p>
+  </div>
+  <p>The subject asks you to build this with <b>4 separate services, each using a different protocol</b> (SOAP, REST, GraphQL, gRPC). A <b>coordinator</b> (the orchestrator) links them, and <b>one entrance door</b> (the API Gateway) serves a <b>single web app</b>. Everything runs in <b>Docker containers</b>.</p>
+  <p>The real point of the project is <b>not</b> any single service. It is showing that <b>different technologies can work together</b> (interoperability). That is what "Service Oriented Computing" is about.</p>
+</section>
+
+<!-- 2 -->
+<section id="concepts">
+  <h2>2. The 4 protocols, simply</h2>
+  <p>For each one: what it is, an everyday analogy, why we chose it for <i>this</i> service, and what our service does.</p>
+  <div class="grid">
+    <div class="card">
+      <h3><span class="tag SOAP">SOAP</span>Patient record &amp; CNAM</h3>
+      <p><b>What:</b> an old, very formal protocol. Messages are XML "envelopes", and a <b>WSDL</b> contract describes exactly which operations exist and what type each field has.</p>
+      <p><b>Analogy:</b> an official administrative form. Every box has a fixed format, and a wrong box is rejected.</p>
+      <p><b>Why here:</b> insurance (CNAM) and hospital record systems are old, "legacy" systems. They need strict contracts and certified documents.</p>
+      <p><b>Ours does:</b> <code>verifierDroitsCNAM</code>, <code>emettreFeuilleDeSoins</code> (signed with HMAC-SHA256), <code>consulterHistorique</code>, <code>comparerGaranties</code>, <code>consulterDossierPatient</code>, <code>verifierSignature</code>. Errors come back as a <b>SOAP Fault</b>.</p>
+    </div>
+    <div class="card">
+      <h3><span class="tag REST">REST</span>Patient portal</h3>
+      <p><b>What:</b> everything is a <b>resource</b> with a URL (<code>/rendez-vous/RDV-00001</code>). You act on it with the HTTP verbs GET (read), POST (create), PUT/PATCH (modify) and DELETE. Data is in JSON.</p>
+      <p><b>Analogy:</b> a library. Each book has an address, and you borrow, return or read it.</p>
+      <p><b>Why here:</b> appointments are simple <b>CRUD</b> (create, read, update, delete). REST is the simplest option and any app can use it.</p>
+      <p><b>Ours does:</b> time slots, appointments (CRUD), prescriptions, the patient profile and ambulances. It uses real HTTP codes: <b>201</b> created, <b>204</b> deleted, <b>404</b> not found, <b>409</b> slot already taken. Documented with <b>OpenAPI</b>, viewable in Swagger UI.</p>
+    </div>
+    <div class="card">
+      <h3><span class="tag GraphQL">GraphQL</span>Doctor's dashboard</h3>
+      <p><b>What:</b> a single endpoint (<code>/graphql</code>). The <b>client writes a query listing exactly the fields it wants</b> and gets exactly that, nothing more. A <b>SDL schema</b> describes the types.</p>
+      <p><b>Analogy:</b> à-la-carte instead of a fixed menu.</p>
+      <p><b>Why here:</b> a doctor, a nurse and a manager each want different views. With REST you would need 5 calls (profile, vitals, alerts, treatment, history). With GraphQL it is <b>1 request</b>.</p>
+      <p><b>Ours does:</b> patient filters (department, illness, risk level), the full record in one query, and care-history <b>aggregation done on the server</b> (only the summary travels over the network). Mutations let the orchestrator write the emergency file.</p>
+    </div>
+    <div class="card">
+      <h3><span class="tag gRPC">gRPC</span>Real-time telemetry</h3>
+      <p><b>What:</b> Google's fast protocol. It runs on <b>HTTP/2</b> and uses <b>Protocol Buffers</b>, a compact binary format defined in a <code>.proto</code> file. It supports <b>streaming</b>, meaning continuous flows of messages.</p>
+      <p><b>Analogy:</b> a phone call left open instead of sending letters.</p>
+      <p><b>Why here:</b> sensors send data every second and alerts must be instant. You need low latency and continuous streams.</p>
+      <p><b>Ours does:</b> <code>EnvoyerMesures</code> (<b>client streaming</b>: sensor → server), <code>SurveillerFlux</code> (<b>server streaming</b>: server → subscribers), plus <code>InjecterMesure</code>, <code>DerniereMesure</code> and <code>ListerAlertes</code> (unary). 8 threshold rules detect problems such as heart rate under 30 or a fall over 2.5 g.</p>
+    </div>
+  </div>
+  <div class="tip"><b>Remember the 4 contracts:</b> SOAP → <b>WSDL</b>, REST → <b>OpenAPI</b>, GraphQL → <b>SDL</b>, gRPC → <b>.proto</b>. The subject explicitly asks for these four documents.</div>
+</section>
+
+<!-- 3 -->
+<section id="archi">
+  <h2>3. Architecture</h2>
+  <svg viewBox="0 0 860 400" role="img" aria-label="Architecture: browser, gateway, orchestrator, four services, sensors">
+    <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#8a9aa5"/></marker></defs>
+    <rect class="box" x="330" y="10" width="200" height="48" rx="9"/><text x="430" y="32" text-anchor="middle" font-weight="600" font-size="14">Web client :3000</text><text class="muted" x="430" y="49" text-anchor="middle" font-size="11">browser</text>
+    <line class="line" x1="430" y1="58" x2="430" y2="92" marker-end="url(#a)"/>
+    <rect x="250" y="94" width="360" height="52" rx="9" fill="#0f766e"/><text x="430" y="117" text-anchor="middle" fill="#fff" style="fill:#fff" font-weight="600" font-size="14">API Gateway :8080</text><text x="430" y="135" text-anchor="middle" style="fill:#d7efeb" font-size="11">login (JWT) · roles · routing · gRPC→SSE bridge</text>
+    <line class="line" x1="430" y1="146" x2="430" y2="176" marker-end="url(#a)"/>
+    <rect x="345" y="178" width="170" height="46" rx="9" fill="#fff4e0" stroke="#b26a00"/><text x="430" y="199" text-anchor="middle" style="fill:#7a4a00" font-weight="600" font-size="13">Orchestrator :8004</text><text x="430" y="215" text-anchor="middle" style="fill:#7a4a00" font-size="11">emergency workflow</text>
+    <g font-size="13">
+      <rect x="20" y="270" width="190" height="62" rx="9" fill="none" stroke="#7b4fb8" stroke-width="2"/><text x="115" y="296" text-anchor="middle" font-weight="600">SOAP :8001</text><text class="muted" x="115" y="314" text-anchor="middle" font-size="11">record &amp; CNAM</text>
+      <rect x="230" y="270" width="190" height="62" rx="9" fill="none" stroke="#1f6fd1" stroke-width="2"/><text x="325" y="296" text-anchor="middle" font-weight="600">REST :8002</text><text class="muted" x="325" y="314" text-anchor="middle" font-size="11">portal &amp; appointments</text>
+      <rect x="440" y="270" width="190" height="62" rx="9" fill="none" stroke="#d6338a" stroke-width="2"/><text x="535" y="296" text-anchor="middle" font-weight="600">GraphQL :8003</text><text class="muted" x="535" y="314" text-anchor="middle" font-size="11">doctor dashboard</text>
+      <rect x="650" y="270" width="190" height="62" rx="9" fill="none" stroke="#0f8a7e" stroke-width="2"/><text x="745" y="296" text-anchor="middle" font-weight="600">gRPC :50051</text><text class="muted" x="745" y="314" text-anchor="middle" font-size="11">telemetry &amp; alerts</text>
+    </g>
+    <path d="M430 224 C430 250,115 245,115 268" fill="none" stroke="#e0b25e" stroke-dasharray="4 3" marker-end="url(#a)"/>
+    <path d="M430 224 C430 250,325 250,325 268" fill="none" stroke="#e0b25e" stroke-dasharray="4 3" marker-end="url(#a)"/>
+    <path d="M430 224 C430 250,535 250,535 268" fill="none" stroke="#e0b25e" stroke-dasharray="4 3" marker-end="url(#a)"/>
+    <path d="M430 224 C430 250,745 245,745 268" fill="none" stroke="#e0b25e" stroke-dasharray="4 3" marker-end="url(#a)"/>
+    <path class="line" d="M260 146 C 200 180, 120 200, 115 268" fill="none" marker-end="url(#a)"/>
+    <path class="line" d="M600 146 C 660 180, 740 200, 745 268" fill="none" marker-end="url(#a)"/>
+    <rect class="box" x="650" y="350" width="190" height="40" rx="9" stroke-dasharray="4 3"/><text x="745" y="375" text-anchor="middle" font-size="12">6 simulated IoT sensors</text>
+    <line x1="745" y1="350" x2="745" y2="334" stroke="#0f8a7e" marker-end="url(#a)"/>
+    <text class="muted" x="20" y="200" font-size="11">grey = gateway routes requests</text>
+    <text x="20" y="218" font-size="11" style="fill:#b26a00">dashed = orchestrator calls</text>
+  </svg>
+  <h3>Follow one request</h3>
+  <p>A doctor opens the dashboard:</p>
+  <ol>
+    <li>The browser sends <code>POST http://localhost:8080/graphql</code> with the header <code>Authorization: Bearer &lt;token&gt;</code>.</li>
+    <li>The <b>Gateway</b> checks the token and that the role is MEDECIN or ADMIN, then forwards the request to <code>graphql-dashboard:8003</code>.</li>
+    <li>The GraphQL service answers, and the Gateway passes the answer back to the browser.</li>
+  </ol>
+  <p>The browser <b>never</b> talks to a service directly. Only ports 8080 (gateway) and 3000 (client) are open to the outside.</p>
+  <h3>Each service owns its own data</h3>
+  <p>That is a microservice rule. The only thing they share is the patient ID (<code>P001</code>…). The data is kept in memory and is reset when a service restarts. Say this honestly if asked; it is in the limits slide.</p>
+</section>
+
+<!-- 4 -->
+<section id="workflow">
+  <h2>4. The workflow (Partie A: orchestration)</h2>
+  <p>File: <code>services/orchestrateur/src/workflow.js</code>. The orchestrator subscribes to the gRPC alert stream. Each <b>CRITIQUE</b> alert starts this business process:</p>
+  <table>
+    <tr><th>#</th><th>Protocol</th><th>Step</th><th>Why</th></tr>
+    <tr><td>1</td><td><span class="tag gRPC">gRPC</span></td><td>Receive the critical alert</td><td>Starting event</td></tr>
+    <tr><td>2</td><td><span class="tag SOAP">SOAP</span></td><td>Read the certified record</td><td>Blood group and allergies for the ambulance team</td></tr>
+    <tr><td>3</td><td><span class="tag SOAP">SOAP</span></td><td>Check CNAM rights (act code URG)</td><td>Validate who pays</td></tr>
+    <tr><td>4</td><td><span class="tag REST">REST</span></td><td>Send an ambulance</td><td>Only for life-threatening alerts (cardiac arrest, fall, breathing, oxygen, heart rate)</td></tr>
+    <tr><td>5</td><td><span class="tag REST">REST</span></td><td>Book an urgent appointment</td><td>Specialty depends on the alert (cardiology, pneumology, geriatrics…)</td></tr>
+    <tr><td>6</td><td><span class="tag SOAP">SOAP</span></td><td>Issue the signed care sheet</td><td><b>Skipped</b> if rights are closed (patient P006)</td></tr>
+    <tr><td>7</td><td><span class="tag GraphQL">GraphQL</span></td><td>Set the risk level to CRITIQUE</td><td>The dashboard shows it</td></tr>
+    <tr><td>8</td><td><span class="tag GraphQL">GraphQL</span></td><td>Create the emergency file</td><td>The doctor sees everything in one place</td></tr>
+  </table>
+  <h3>Robustness: the details juries like</h3>
+  <ul>
+    <li><b>Retry:</b> every step is tried twice, with a 5-second timeout.</li>
+    <li><b>Critical vs optional steps:</b> if the record (2) or the final file (8) fails, the run is <b>ECHEC</b>. If another step fails, the run is <b>PARTIEL</b>, because the patient must still be helped.</li>
+    <li><b>Closed rights (P006, expired card):</b> the ambulance is still sent. Only the care sheet is skipped ("régularisation administrative"). Health comes before paperwork.</li>
+    <li><b>Grouping:</b> one cardiac arrest triggers 3 alerts (arrest + low oxygen + breathing). Alerts for the same patient within <b>2 minutes</b> are grouped into <b>one</b> intervention, so you don't get 3 ambulances.</li>
+    <li><b>Anti-bounce (debounce):</b> the gRPC service doesn't repeat the same alert type for the same patient within 30 s. The demo injection button bypasses this.</li>
+    <li><b>Live progress:</b> each step is pushed to the browser with Server-Sent Events (SSE), so you watch it happen.</li>
+  </ul>
+  <div class="tip"><b>Orchestration vs choreography (a classic question):</b> here <i>one</i> central service (the orchestrator) decides the order and calls the others. That is orchestration. In choreography, each service reacts to events with no central conductor, for example through Kafka. Orchestration is easier to follow and debug; choreography is more decoupled.</div>
+</section>
+
+<!-- 5 -->
+<section id="gateway">
+  <h2>5. Gateway, security, Docker (Partie B)</h2>
+  <h3><span class="tag GW">Gateway</span> <code>services/gateway/src/server.js</code></h3>
+  <ul>
+    <li><b>Login:</b> <code>POST /auth/login</code> returns a <b>JWT</b>, a signed token valid for 8 h that contains the user's role. Every later call sends it.</li>
+    <li><b>Roles:</b> a PATIENT can only use the portal, and only for their own data. The gateway even forces <code>?patientId=P001</code> on their requests. Calling GraphQL, SOAP or another patient's profile returns <b>403</b>.</li>
+    <li><b>Routing:</b> <code>/api/portail/*</code> → REST, <code>/soap/dossier</code> → SOAP, <code>/graphql</code> → GraphQL, <code>/api/orchestrateur/*</code> → orchestrator.</li>
+    <li><b>The gRPC bridge:</b> a browser <b>cannot speak gRPC</b> natively, because it can't control HTTP/2 frames that way. So the gateway is itself a gRPC client and relays the stream to the browser as <b>SSE</b> (<code>/api/telemetrie/flux</code>). The industry name for this is "transcoding".</li>
+    <li><b>Also:</b> a request ID on every call (<code>X-Request-Id</code>), logs, a rate limit of 600 requests/min, and <code>/health</code>, which checks all 5 services.</li>
+  </ul>
+  <h3>Docker</h3>
+  <ul>
+    <li>One <code>Dockerfile</code> per service, all similar: <code>node:20-alpine</code> base image, <code>npm ci</code> (exact versions from the lockfile), runs as a non-root user, and a <code>HEALTHCHECK</code>.</li>
+    <li><code>docker-compose.yml</code> starts the 8 containers in the right order. The orchestrator waits until SOAP, REST and GraphQL are healthy, and the gateway waits for the orchestrator.</li>
+    <li>The containers share an internal network and find each other by name (<code>http://soap-dossier:8001</code>).</li>
+  </ul>
+</section>
+
+<!-- 6 -->
+<section id="files">
+  <h2>6. Which file to open if the jury asks</h2>
+  <table>
+    <tr><th>They ask…</th><th>Open</th></tr>
+    <tr><td>"Show the WSDL"</td><td><code>services/soap-dossier/wsdl/dossier-patient.wsdl</code>, or in the browser http://localhost:8080/soap/dossier?wsdl</td></tr>
+    <tr><td>"Show the REST documentation"</td><td>http://localhost:8080/api/portail/docs/ (Swagger UI), file <code>services/rest-portail/openapi.yaml</code></td></tr>
+    <tr><td>"Show the GraphQL schema"</td><td><code>services/graphql-dashboard/schema.graphql</code></td></tr>
+    <tr><td>"Show the proto"</td><td><code>proto/telemetrie.proto</code></td></tr>
+    <tr><td>"How do you detect an alert?"</td><td><code>services/grpc-telemetrie/src/seuils.js</code> (the 8 rules)</td></tr>
+    <tr><td>"Show the orchestration code"</td><td><code>services/orchestrateur/src/workflow.js</code></td></tr>
+    <tr><td>"How does authentication work?"</td><td><code>services/gateway/src/server.js</code>: functions <code>authentifier</code>, <code>roles</code>, <code>restreindrePatient</code></td></tr>
+    <tr><td>"How is the care sheet signed?"</td><td><code>services/soap-dossier/src/server.js</code>: function <code>signer</code> (HMAC-SHA256)</td></tr>
+    <tr><td>"Show a Dockerfile / compose"</td><td><code>services/gateway/Dockerfile</code>, <code>docker-compose.yml</code></td></tr>
+    <tr><td>"How did you test?"</td><td><code>tests/e2e.mjs</code>, run <code>node tests/e2e.mjs</code></td></tr>
+  </table>
+</section>
+
+<!-- 7 -->
+<section id="before">
+  <h2>7. Before the soutenance</h2>
+  <h3>The day before</h3>
+  <ul class="check">
+    <li>Run the whole demo below once, start to finish, with a stopwatch.</li>
+    <li>Fix your partner's name on slide 1 and in the README if "Bouchahda" is wrong.</li>
+    <li>Split the talk. For example, one person does slides 1 to 7 (context, protocols, architecture, workflow) and the other does slides 8 to 14 plus the demo. <b>Both</b> must be able to explain every part.</li>
+    <li>Read the speaker notes under each slide (in PowerPoint: View → Notes).</li>
+  </ul>
+  <h3>30 minutes before</h3>
+  <ol>
+    <li>Close heavy apps (your PC has 8 GB of RAM).</li>
+    <li>Start <b>Docker Desktop</b> and wait until it says "Engine running".</li>
+    <li>In the project folder: <code>docker compose up -d</code>, then wait about 40 s.</li>
+    <li>Check it: <code>docker compose ps</code> (everything Up / healthy) and open http://localhost:8080/health (<code>"global":"UP"</code>).</li>
+    <li>Run <code>node tests/e2e.mjs</code>. You should see 34 passed. This also warms everything up.</li>
+    <li><b>Restart</b> to get clean demo data: <code>docker compose restart</code>, then wait 30 s. The tests created appointments and interventions, and you want a fresh dashboard.</li>
+    <li>Open these browser tabs in order: http://localhost:3000 (logged in as Médecin) · http://localhost:8080/api/portail/docs/ · http://localhost:8080/soap/dossier?wsdl</li>
+    <li>Open VS Code on the project folder (to show code if asked) and the PowerPoint.</li>
+  </ol>
+  <div class="tip"><b>Without Docker:</b> <code>powershell -ExecutionPolicy Bypass -File scripts\start-local.ps1</code> starts the same thing with plain Node.js. Stop it with <code>scripts\stop-local.ps1</code>.</div>
+</section>
+
+<!-- 8 -->
+<section id="demo">
+  <h2>8. Demo script, click by click (about 6 minutes)</h2>
+  <p>Do the slides first (about 8 min), then switch to the browser at slide 13 "Scénario de démonstration".</p>
+  <ol class="steps">
+    <li><b>Architecture & API</b> (left menu). Show the services table, all <b>UP</b>, and the 4 contract links. Click "Swagger UI" quickly, then go back.
+      <p class="say">Les cinq services sont en ligne, la Gateway les surveille via /health. Chaque service publie son contrat : WSDL, OpenAPI, SDL et proto.</p></li>
+    <li><b>Télémétrie temps réel.</b> The 6 patient cards change every second.
+      <p class="say">Chaque carte reçoit une mesure par seconde. Les capteurs IoT simulés envoient un flux gRPC client-streaming ; la Gateway relaie le flux au navigateur en Server-Sent Events, car un navigateur ne parle pas gRPC nativement.</p></li>
+    <li><b>Injection.</b> Patient <b>P001</b>, incident <b>ARRET_CARDIAQUE</b>, click the red button. The card turns red, the curve drops, and red notifications appear.
+      <p class="say">J'injecte une mesure critique : fréquence cardiaque à 18. Le service gRPC détecte le dépassement de seuil en une dizaine de millisecondes et émet l'alerte en server-streaming.</p></li>
+    <li><b>Orchestration des urgences.</b> The new run <b>WF-…</b> is at the top with its 8 steps, all OK, status TERMINE, about 100 ms.
+      <p class="say">L'alerte a déclenché automatiquement le processus métier : SOAP pour le dossier et les droits CNAM, REST pour l'ambulance et le rendez-vous urgent, SOAP pour la feuille de soins, puis GraphQL pour la fiche d'intervention. Les trois alertes du même arrêt cardiaque ont été regroupées en une seule intervention.</p>
+      Read 2 or 3 step details aloud: the blood group and Pénicilline allergy, the ambulance AMB-0x, the appointment in CARDIOLOGIE.</li>
+    <li><b>Tableau de bord médical.</b> Ahmed Trabelsi is now <b>CRITIQUE</b>. Click his row. Open "Requête GraphQL envoyée" to show the query, then change the grouping TYPE → MOIS.
+      <p class="say">Une seule requête GraphQL ramène le profil, les dernières constantes, les alertes, le traitement et l'historique agrégé. Le client choisit ses champs ; l'agrégation est calculée côté serveur.</p>
+      Optionally, filter Pathologie = "asthme" to show the filtering.</li>
+    <li><b>Dossier & assurance CNAM.</b> Tab "Émettre une feuille de soins", patient P004, click send. Show the amounts at <b>50 %</b> and the signature. Open "Requête SOAP envoyée" and "Réponse SOAP reçue".
+      <p class="say">Voici l'enveloppe SOAP envoyée et la réponse XML conforme au WSDL. P004 est en filière remboursement : 50 %. La feuille est signée en HMAC-SHA256, ce qui garantit son intégrité.</p>
+      Optionally, "Vérifier les droits CNAM" for P006 shows <b>FERMÉS</b> (expired card).</li>
+    <li><b>Closed rights case.</b> Go to Orchestration, choose patient <b>P006</b> and type HYPERTHERMIE, then click "Déclencher le workflow". Step 6 shows <b>IGNOREE</b> and the status is still TERMINE.
+      <p class="say">Salma a une vignette expirée : les droits sont fermés. Le workflow ne bloque pas la prise en charge médicale ; seule la feuille de soins est reportée pour régularisation.</p></li>
+    <li><b>Patient view.</b> Click Déconnexion, then the "Patient P001" button. Only the <b>Portail patient</b> appears, and the <b>URGENTE</b> appointment created by the orchestrator is listed. Book a slot (201), then cancel it (204).
+      <p class="say">Côté patient, la Gateway restreint l'accès à ses propres données. Il voit le rendez-vous urgent réservé automatiquement. Je réserve puis j'annule un créneau : c'est le CRUD REST.</p></li>
+    <li>(If time is left) In the terminal: <code>node tests/e2e.mjs</code> → 34/34.</li>
+  </ol>
+  <div class="tip"><b>Demo traps to avoid:</b>
+    <ul>
+      <li>Injecting <b>twice on the same patient within 2 minutes</b> gives no new workflow, because it's grouped. Use a different patient (P003 + CHUTE works well), or use the "Déclencher le workflow" button, which always runs.</li>
+      <li>There are only <b>4 ambulances</b>, each busy for 2 minutes. More than 4 life-threatening alerts in 2 minutes means step 4 fails and the run is PARTIEL. If that happens, say it's intended: "plus d'ambulance disponible, l'échec est tracé, la prise en charge continue".</li>
+      <li>Restarting the containers erases the demo data. That's expected (in-memory storage).</li>
+    </ul>
+  </div>
+</section>
+
+<!-- 9 -->
+<section id="planb">
+  <h2>9. If something breaks</h2>
+  <table>
+    <tr><th>Problem</th><th>Fix</th></tr>
+    <tr><td>Login says "API Gateway injoignable"</td><td>The gateway isn't running: run <code>docker compose ps</code>, then <code>docker compose up -d</code>.</td></tr>
+    <tr><td>Telemetry cards say "En attente du capteur…"</td><td><code>docker compose restart iot-capteur</code></td></tr>
+    <tr><td>A service is DOWN in the left menu</td><td><code>docker compose restart &lt;name&gt;</code>, for example <code>orchestrateur</code></td></tr>
+    <tr><td>Docker won't start</td><td>Use <code>scripts\start-local.ps1</code> (no Docker needed)</td></tr>
+    <tr><td>Nothing works at all</td><td>Show the screenshots in the slides (slides 6, 8 and 11) and <code>docs/captures/</code>, and explain them</td></tr>
+  </table>
+</section>
+
+<!-- 10 -->
+<section id="qa">
+  <h2>10. Likely jury questions (answers in French)</h2>
+  <details><summary>Pourquoi SOAP pour l'assurance et pas REST ?</summary>
+    <p>Parce que c'est un système legacy institutionnel : le WSDL impose un contrat strict et typé (XSD : motifs, énumérations des lettres-clés), les erreurs sont normalisées (SOAP Fault) et les documents sont certifiés. Les organismes comme la CNAM exposent encore ce type d'interface. SOAP permet aussi WS-Security, que nous citons en perspective.</p></details>
+  <details><summary>Quelle différence entre REST et GraphQL ?</summary>
+    <p>En REST, le serveur fixe la forme des ressources et il faut plusieurs appels pour assembler un dossier (sur-chargement ou sous-chargement de données). En GraphQL, un seul point d'entrée et le client décrit exactement les champs voulus : un seul aller-retour. REST profite mieux du cache HTTP et reste plus simple pour du CRUD.</p></details>
+  <details><summary>Pourquoi gRPC est-il plus rapide ?</summary>
+    <p>HTTP/2 (multiplexage, connexion persistante), sérialisation binaire Protobuf plus compacte que JSON ou XML, et streaming natif : pas besoin d'ouvrir une requête par mesure. Le contrat .proto génère les stubs client et serveur.</p></details>
+  <details><summary>Quels types d'appels gRPC utilisez-vous ?</summary>
+    <p>Trois des quatre : client streaming (EnvoyerMesures, capteur → serveur), server streaming (SurveillerFlux, serveur → orchestrateur et Gateway) et unaire (InjecterMesure, DerniereMesure, ListerAlertes). Le quatrième, le streaming bidirectionnel, n'était pas nécessaire.</p></details>
+  <details><summary>Comment le navigateur reçoit-il le flux gRPC ?</summary>
+    <p>Le navigateur ne peut pas faire de gRPC natif. La Gateway est cliente gRPC (SurveillerFlux) et retransmet chaque événement en Server-Sent Events. Une alternative aurait été gRPC-Web avec un proxy Envoy.</p></details>
+  <details><summary>À quoi sert l'API Gateway ?</summary>
+    <p>Point d'entrée unique : le client ne connaît qu'une adresse. Elle centralise l'authentification JWT, le contrôle par rôle, le routage, la limitation de débit, la journalisation avec identifiant de corrélation et la santé agrégée. Les microservices ne sont pas exposés directement.</p></details>
+  <details><summary>Que se passe-t-il si un service tombe pendant le workflow ?</summary>
+    <p>Chaque étape est réessayée deux fois avec un délai d'expiration. Si une étape non critique échoue (par exemple l'ambulance), le workflow continue et finit en PARTIEL, l'échec est tracé. Si une étape critique échoue (dossier ou fiche finale), il finit en ECHEC. En perspective : le pattern saga avec compensation et un bus de messages.</p></details>
+  <details><summary>Orchestration ou chorégraphie ?</summary>
+    <p>Orchestration : un service central (l'orchestrateur) pilote l'ordre des appels. C'est plus lisible et facile à déboguer. La chorégraphie (chaque service réagit à des événements, par exemple via Kafka) découple davantage mais rend le processus plus difficile à suivre.</p></details>
+  <details><summary>Comment fonctionne le JWT ?</summary>
+    <p>Après connexion, la Gateway signe un jeton contenant l'identifiant et le rôle (HMAC avec un secret). Le client l'envoie dans l'en-tête Authorization: Bearer. La Gateway vérifie la signature et l'expiration à chaque requête, sans session côté serveur (stateless).</p></details>
+  <details><summary>Pourquoi un Dockerfile par service ?</summary>
+    <p>Chaque microservice a son propre environnement, ses dépendances et son cycle de vie : on peut le reconstruire, le redémarrer ou le mettre à l'échelle seul. docker compose orchestre le démarrage avec les healthchecks et un réseau interne.</p></details>
+  <details><summary>Où sont stockées les données ?</summary>
+    <p>En mémoire, dans chaque service (chaque microservice possède ses données, seul l'identifiant patient est partagé). C'est une simplification assumée ; la suite logique serait une base par service, par exemple PostgreSQL pour le portail et une base de séries temporelles pour la télémétrie.</p></details>
+  <details><summary>Les barèmes CNAM et les seuils médicaux sont-ils réels ?</summary>
+    <p>Ils sont inspirés des nomenclatures réelles (lettres-clés C, CS, K, B…, taux de 80 % ou 50 %, APCI à 100 %) mais les valeurs sont simulées à but pédagogique, comme l'indique le code.</p></details>
+  <details><summary>Comment avez-vous testé ?</summary>
+    <p>Un script de tests de bout en bout (tests/e2e.mjs) passe par la Gateway comme un vrai client : 34 vérifications couvrant la sécurité (401, 403), le CRUD REST (201, 204, 409), SOAP (droits, feuille signée, Fault), GraphQL (filtres, requête consolidée) et le workflow complet, y compris le cas des droits fermés. Il passe en local et sous Docker.</p></details>
+  <details><summary>Qu'est-ce que l'interopérabilité ici ?</summary>
+    <p>Quatre technologies aux formats différents (XML, JSON, Protobuf binaire) coopèrent dans un même processus métier grâce à des contrats publiés et à un orchestrateur qui traduit entre elles. Le client, lui, ne voit qu'une seule Gateway.</p></details>
+</section>
+
+<p style="color:var(--muted);font-size:14px;text-align:center;margin-top:30px">Smart Healthcare · Service Oriented Computing · ENICarthage 2026-2027</p>
+</div>
+</body>
+</html>
