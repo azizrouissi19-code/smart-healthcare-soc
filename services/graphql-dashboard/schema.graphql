@@ -1,0 +1,208 @@
+"""
+Service 3 - Tableau de bord médical & consolidation de santé (GraphQL).
+Vue sur-mesure pour médecins, infirmiers et gestionnaires : le client choisit
+exactement les champs dont il a besoin, en une seule requête.
+"""
+
+enum NiveauRisque { FAIBLE MOYEN ELEVE CRITIQUE }
+enum ServiceHospitalier { CARDIOLOGIE ENDOCRINOLOGIE GERIATRIE PNEUMOLOGIE NEUROLOGIE MEDECINE_INTERNE }
+enum Gravite { INFO ATTENTION CRITIQUE }
+enum TypeSoin { CONSULTATION HOSPITALISATION EXAMEN TELESURVEILLANCE URGENCE }
+enum Regroupement { MOIS TYPE ANNEE }
+enum StatutIntervention { OUVERTE EN_COURS CLOTUREE }
+
+type Patient {
+  id: ID!
+  nom: String!
+  prenom: String!
+  nomComplet: String!
+  age: Int!
+  sexe: String!
+  service: ServiceHospitalier!
+  pathologies: [String!]!
+  niveauRisque: NiveauRisque!
+  medecinReferent: String!
+  suiviADomicile: Boolean!
+  adresse: String!
+  "Dernière mesure reçue de la télémétrie (synchronisée par l'orchestrateur)"
+  derniereConstante: ConstanteVitale
+  constantes(limite: Int = 10): [ConstanteVitale!]!
+  alertes(limite: Int = 5, graviteMin: Gravite = INFO): [Alerte!]!
+  traitementEnCours: [Traitement!]!
+  historiqueSoins(type: TypeSoin, depuis: String, limite: Int = 20): [Soin!]!
+  "Agrégation calculée côté serveur : seul le résumé transite sur le réseau"
+  agregationSoins(par: Regroupement!): [AgregatSoins!]!
+  interventions: [FicheIntervention!]!
+}
+
+type ConstanteVitale {
+  horodatage: String!
+  frequenceCardiaque: Int
+  spo2: Int
+  temperature: Float
+  tensionSystolique: Int
+  tensionDiastolique: Int
+  frequenceRespiratoire: Int
+}
+
+type Alerte {
+  id: ID!
+  type: String!
+  gravite: Gravite!
+  message: String!
+  horodatage: String!
+  patient: Patient!
+}
+
+type Traitement {
+  medicament: String!
+  dosage: String!
+  frequence: String!
+  depuis: String!
+}
+
+type Soin {
+  date: String!
+  type: TypeSoin!
+  description: String!
+  cout: Float!
+}
+
+type AgregatSoins {
+  cle: String!
+  nombre: Int!
+  coutTotal: Float!
+}
+
+type CouvertureAssurance {
+  droitsOuverts: Boolean!
+  filiere: String
+  tauxRemboursement: Int
+  matriculeCNAM: String
+  apci: Boolean
+  motif: String
+}
+
+type RendezVousUrgence {
+  id: ID!
+  date: String!
+  heure: String!
+  medecin: String!
+  specialite: String!
+}
+
+type AmbulanceEngagee {
+  interventionId: ID!
+  ambulanceId: String!
+  immatriculation: String!
+  delaiEstimeMinutes: Int!
+  statut: String!
+}
+
+type EtapeWorkflow {
+  ordre: Int!
+  nom: String!
+  protocole: String!
+  statut: String!
+  dureeMs: Int!
+  detail: String
+}
+
+"Fiche d'intervention d'urgence consolidée par l'orchestrateur"
+type FicheIntervention {
+  id: ID!
+  patient: Patient!
+  alerte: Alerte
+  statut: StatutIntervention!
+  creeLe: String!
+  groupeSanguin: String
+  allergies: [String!]!
+  couverture: CouvertureAssurance
+  rendezVous: RendezVousUrgence
+  ambulance: AmbulanceEngagee
+  numeroFeuilleDeSoins: String
+  etapes: [EtapeWorkflow!]!
+  dureeTotaleMs: Int!
+}
+
+type Compte { cle: String!, nombre: Int! }
+
+type Statistiques {
+  totalPatients: Int!
+  patientsSuivisADomicile: Int!
+  parNiveauRisque: [Compte!]!
+  parService: [Compte!]!
+  alertesDerniereHeure: Int!
+  alertesCritiquesDerniereHeure: Int!
+  interventionsOuvertes: Int!
+}
+
+input FiltrePatients {
+  service: ServiceHospitalier
+  pathologie: String
+  niveauRisque: [NiveauRisque!]
+  suiviADomicile: Boolean
+  recherche: String
+}
+
+type Query {
+  patients(filtre: FiltrePatients): [Patient!]!
+  patient(id: ID!): Patient
+  alertesRecentes(limite: Int = 20, graviteMin: Gravite = INFO): [Alerte!]!
+  fichesIntervention(statut: StatutIntervention, limite: Int = 20): [FicheIntervention!]!
+  ficheIntervention(id: ID!): FicheIntervention
+  statistiques: Statistiques!
+}
+
+input ConstanteInput {
+  horodatage: String
+  frequenceCardiaque: Int
+  spo2: Int
+  temperature: Float
+  tensionSystolique: Int
+  tensionDiastolique: Int
+  frequenceRespiratoire: Int
+}
+
+input AlerteInput {
+  id: ID!
+  type: String!
+  gravite: Gravite!
+  message: String!
+  horodatage: String
+}
+
+input CouvertureInput {
+  droitsOuverts: Boolean!
+  filiere: String
+  tauxRemboursement: Int
+  matriculeCNAM: String
+  apci: Boolean
+  motif: String
+}
+
+input RendezVousInput { id: ID!, date: String!, heure: String!, medecin: String!, specialite: String! }
+input AmbulanceInput { interventionId: ID!, ambulanceId: String!, immatriculation: String!, delaiEstimeMinutes: Int!, statut: String! }
+input EtapeInput { ordre: Int!, nom: String!, protocole: String!, statut: String!, dureeMs: Int!, detail: String }
+
+input FicheInterventionInput {
+  id: ID!
+  patientId: ID!
+  alerteId: ID
+  groupeSanguin: String
+  allergies: [String!]
+  couverture: CouvertureInput
+  rendezVous: RendezVousInput
+  ambulance: AmbulanceInput
+  numeroFeuilleDeSoins: String
+  etapes: [EtapeInput!]!
+  dureeTotaleMs: Int!
+}
+
+type Mutation {
+  enregistrerConstantes(patientId: ID!, constante: ConstanteInput!): ConstanteVitale!
+  enregistrerAlerte(patientId: ID!, alerte: AlerteInput!): Alerte!
+  ajusterNiveauRisque(patientId: ID!, niveau: NiveauRisque!): Patient!
+  creerFicheIntervention(input: FicheInterventionInput!): FicheIntervention!
+  changerStatutIntervention(id: ID!, statut: StatutIntervention!): FicheIntervention!
+}

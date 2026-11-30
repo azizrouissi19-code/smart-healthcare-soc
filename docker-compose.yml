@@ -1,0 +1,80 @@
+# Plateforme Smart Healthcare — architecture microservices
+# Lancement : docker compose up --build
+# Seuls la Gateway (8080) et le client web (3000) sont exposés sur la machine hôte ;
+# les microservices communiquent sur le réseau interne "smarthealth".
+name: smarthealth
+
+x-node: &node
+  restart: unless-stopped
+  networks: [smarthealth]
+  mem_limit: 256m
+
+services:
+  soap-dossier:
+    <<: *node
+    build: { context: ., dockerfile: services/soap-dossier/Dockerfile }
+    environment:
+      SOAP_PUBLIC_ADDRESS: http://localhost:8080/soap/dossier
+      SIGNATURE_SECRET: ${SIGNATURE_SECRET:-cle-certification-cnam-demo}
+
+  rest-portail:
+    <<: *node
+    build: { context: ., dockerfile: services/rest-portail/Dockerfile }
+
+  graphql-dashboard:
+    <<: *node
+    build: { context: ., dockerfile: services/graphql-dashboard/Dockerfile }
+
+  grpc-telemetrie:
+    <<: *node
+    build: { context: ., dockerfile: services/grpc-telemetrie/Dockerfile }
+    ports: ["50051:50051"]   # exposé pour tester avec grpcurl / Postman (optionnel)
+
+  orchestrateur:
+    <<: *node
+    build: { context: ., dockerfile: services/orchestrateur/Dockerfile }
+    environment:
+      GRPC_TARGET: grpc-telemetrie:50051
+      SOAP_WSDL: http://soap-dossier:8001/ws/dossier?wsdl
+      SOAP_ENDPOINT: http://soap-dossier:8001/ws/dossier
+      REST_URL: http://rest-portail:8002/api/v1
+      GRAPHQL_URL: http://graphql-dashboard:8003/graphql
+    depends_on:
+      soap-dossier: { condition: service_healthy }
+      rest-portail: { condition: service_healthy }
+      graphql-dashboard: { condition: service_healthy }
+      grpc-telemetrie: { condition: service_started }
+
+  gateway:
+    <<: *node
+    build: { context: ., dockerfile: services/gateway/Dockerfile }
+    ports: ["8080:8080"]
+    environment:
+      JWT_SECRET: ${JWT_SECRET:-smarthealth-jwt-secret-demo}
+      SOAP_URL: http://soap-dossier:8001
+      REST_URL: http://rest-portail:8002
+      GRAPHQL_URL: http://graphql-dashboard:8003
+      ORCH_URL: http://orchestrateur:8004
+      GRPC_TARGET: grpc-telemetrie:50051
+    depends_on:
+      orchestrateur: { condition: service_healthy }
+
+  iot-capteur:
+    <<: *node
+    build: { context: ., dockerfile: services/iot-capteur/Dockerfile }
+    environment:
+      GRPC_TARGET: grpc-telemetrie:50051
+      PERIODE_MS: "1000"
+      INCIDENT_AUTO_SEC: "0"   # ex. 90 pour générer un incident aléatoire toutes les 90 s
+    depends_on: [grpc-telemetrie]
+
+  client-web:
+    build: { context: ., dockerfile: client/Dockerfile }
+    ports: ["3000:80"]
+    restart: unless-stopped
+    networks: [smarthealth]
+    depends_on: [gateway]
+
+networks:
+  smarthealth:
+    driver: bridge

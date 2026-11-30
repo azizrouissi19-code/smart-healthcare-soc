@@ -1,0 +1,104 @@
+// =====================================================================
+//  Smart Healthcare - Service 4 : Télémétrie médicale & alertes urgence
+//  Protocole : gRPC (HTTP/2 + Protocol Buffers)
+// =====================================================================
+syntax = "proto3";
+
+package smarthealth.telemetrie;
+
+// Service de télémétrie temps réel. Les capteurs IoT (scripts simulés)
+// envoient un flux continu de mesures ; la centrale de surveillance et
+// l'orchestrateur s'abonnent au flux des mesures et des alertes.
+service TelemetrieMedicale {
+  // Client streaming : un capteur porté par un patient envoie ses mesures
+  // en continu. La réponse unique est envoyée à la fermeture du flux.
+  rpc EnvoyerMesures (stream MesureBiometrique) returns (AccuseReception);
+
+  // Server streaming : la centrale (ou l'orchestrateur) reçoit en continu
+  // les mesures et/ou les alertes, éventuellement filtrées.
+  rpc SurveillerFlux (FiltreSurveillance) returns (stream EvenementSurveillance);
+
+  // Unaire : dernière mesure connue d'un patient.
+  rpc DerniereMesure (PatientRef) returns (MesureBiometrique);
+
+  // Unaire : injection d'une mesure ponctuelle (tests, démonstration).
+  // Retourne immédiatement le résultat de l'analyse des seuils.
+  rpc InjecterMesure (MesureBiometrique) returns (ResultatAnalyse);
+
+  // Unaire : alertes récentes d'un patient (ou de tous si patient_id vide).
+  rpc ListerAlertes (PatientRef) returns (ListeAlertes);
+}
+
+message MesureBiometrique {
+  string patient_id            = 1;
+  string capteur_id            = 2;
+  int64  horodatage            = 3;  // millisecondes depuis epoch
+  int32  frequence_cardiaque   = 4;  // battements / min
+  int32  spo2                  = 5;  // saturation en oxygène (%)
+  double temperature           = 6;  // °C
+  int32  tension_systolique    = 7;  // mmHg
+  int32  tension_diastolique   = 8;  // mmHg
+  int32  frequence_respiratoire = 9; // cycles / min
+  double acceleration_g        = 10; // pic d'accélération (détection de chute)
+}
+
+enum Gravite {
+  INFO      = 0;
+  ATTENTION = 1;
+  CRITIQUE  = 2;
+}
+
+enum TypeAlerte {
+  TYPE_INCONNU          = 0;
+  TACHYCARDIE           = 1;
+  BRADYCARDIE           = 2;
+  DESATURATION          = 3;
+  HYPERTHERMIE          = 4;
+  HYPERTENSION          = 5;
+  DETRESSE_RESPIRATOIRE = 6;
+  CHUTE                 = 7;
+  ARRET_CARDIAQUE       = 8;
+}
+
+message AlerteUrgence {
+  string            id         = 1;
+  string            patient_id = 2;
+  TypeAlerte        type       = 3;
+  Gravite           gravite    = 4;
+  string            message    = 5;
+  int64             horodatage = 6;  // instant de détection (ms)
+  MesureBiometrique mesure     = 7;  // mesure à l'origine de l'alerte
+  int32             latence_detection_ms = 8;
+}
+
+message ResultatAnalyse {
+  bool                   normale = 1;
+  repeated AlerteUrgence alertes = 2;
+}
+
+message AccuseReception {
+  int32  mesures_recues      = 1;
+  int32  alertes_declenchees = 2;
+  string message             = 3;
+}
+
+message FiltreSurveillance {
+  repeated string patient_ids       = 1; // vide = tous les patients
+  bool            alertes_seulement = 2;
+  Gravite         gravite_min       = 3;
+}
+
+message EvenementSurveillance {
+  oneof contenu {
+    MesureBiometrique mesure = 1;
+    AlerteUrgence     alerte = 2;
+  }
+}
+
+message PatientRef {
+  string patient_id = 1;
+}
+
+message ListeAlertes {
+  repeated AlerteUrgence alertes = 1;
+}
