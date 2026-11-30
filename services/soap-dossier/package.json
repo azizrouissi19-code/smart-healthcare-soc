@@ -1,0 +1,8 @@
+{
+  "name": "soap-dossier",
+  "version": "1.0.0",
+  "description": "Service 1 - Dossier Patient Informatisé & Facturation Assurance CNAM (SOAP)",
+  "main": "src/server.js",
+  "scripts": { "start": "node src/server.js" },
+  "dependencies": { "express": "^4.21.2", "soap": "^1.1.6" }
+}

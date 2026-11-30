@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Smart Healthcare</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230f766e'/%3E%3Cpath d='M13 7h6v6h6v6h-6v6h-6v-6H7v-6h6z' fill='white'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+  <script src="config.js"></script>
+</head>
+<body>
+  <!-- Écran de connexion -->
+  <section id="ecran-connexion" class="connexion">
+    <div class="connexion-carte">
+      <div class="marque marque-grande"><span class="logo">+</span><div><strong>Smart Healthcare</strong><small>Hôpital connecté &amp; suivi à domicile</small></div></div>
+      <form id="form-connexion">
+        <label>Identifiant<input name="identifiant" autocomplete="username" required value="dr.benali"></label>
+        <label>Mot de passe<input name="motDePasse" type="password" autocomplete="current-password" required value="medecin123"></label>
+        <button class="btn btn-primaire" type="submit">Se connecter</button>
+        <p id="erreur-connexion" class="erreur" hidden></p>
+      </form>
+      <div class="comptes-demo">
+        <p>Comptes de démonstration :</p>
+        <button type="button" data-id="dr.benali" data-mdp="medecin123">Médecin</button>
+        <button type="button" data-id="admin" data-mdp="admin123">Administrateur</button>
+        <button type="button" data-id="P001" data-mdp="patient123">Patient P001</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Application -->
+  <div id="application" class="application" hidden>
+    <aside class="barre-laterale">
+      <div class="marque"><span class="logo">+</span><div><strong>Smart Healthcare</strong><small>Plateforme SOC</small></div></div>
+      <nav id="navigation"></nav>
+      <div class="sante-services" id="sante-services" title="État des microservices (via /health)"></div>
+    </aside>
+    <main>
+      <header class="entete">
+        <h1 id="titre-vue"></h1>
+        <div class="utilisateur">
+          <span id="flux-etat" class="pastille" title="Flux temps réel">●</span>
+          <span id="nom-utilisateur"></span>
+          <button class="btn btn-discret" id="btn-deconnexion">Déconnexion</button>
+        </div>
+      </header>
+      <div id="contenu" class="contenu"></div>
+    </main>
+  </div>
+  <div id="toasts" class="toasts" aria-live="polite"></div>
+  <script src="app.js"></script>
+</body>
+</html>

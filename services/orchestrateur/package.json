@@ -1,0 +1,8 @@
+{
+  "name": "orchestrateur",
+  "version": "1.0.0",
+  "description": "Orchestrateur du workflow de prise en charge d'une alerte médicale à domicile",
+  "main": "src/server.js",
+  "scripts": { "start": "node src/server.js" },
+  "dependencies": { "@grpc/grpc-js": "^1.12.5", "@grpc/proto-loader": "^0.7.13", "express": "^4.21.2", "soap": "^1.1.6" }
+}

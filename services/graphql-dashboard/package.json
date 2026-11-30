@@ -1,0 +1,8 @@
+{
+  "name": "graphql-dashboard",
+  "version": "1.0.0",
+  "description": "Service 3 - Tableau de bord médical & consolidation de santé (GraphQL)",
+  "main": "src/server.js",
+  "scripts": { "start": "node src/server.js" },
+  "dependencies": { "@apollo/server": "^4.11.3", "cors": "^2.8.5", "express": "^4.21.2", "graphql": "^16.10.0" }
+}

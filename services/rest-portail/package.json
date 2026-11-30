@@ -1,0 +1,8 @@
+{
+  "name": "rest-portail",
+  "version": "1.0.0",
+  "description": "Service 2 - Portail Patient & Prise de Rendez-vous (REST)",
+  "main": "src/server.js",
+  "scripts": { "start": "node src/server.js" },
+  "dependencies": { "express": "^4.21.2", "swagger-ui-express": "^5.0.1", "yaml": "^2.6.1" }
+}
