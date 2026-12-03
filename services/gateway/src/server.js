@@ -83,6 +83,9 @@ function authentifier(req, res, next) {
   try {
     req.utilisateur = jwt.verify(token, SECRET);
     req.headers['x-utilisateur'] = `${req.utilisateur.sub}:${req.utilisateur.role}`;
+    // Identité du patient transmise aux services ; toute valeur envoyée par le client est écartée
+    delete req.headers['x-patient-id'];
+    if (req.utilisateur.role === 'PATIENT') req.headers['x-patient-id'] = req.utilisateur.patientId;
     next();
   } catch (e) { return erreur(res, 401, 'Jeton invalide ou expiré'); }
 }
@@ -96,7 +99,7 @@ function restreindrePatient(req, res, next) {
   if (u.role !== 'PATIENT') return next();
   const p = req.path;
   const autorise = /^\/(creneaux|medecins)(\/|$)/.test(p)
-    || p.startsWith(`/patients/${u.patientId}`)
+    || p === `/patients/${u.patientId}`
     || /^\/(rendez-vous|ordonnances)(\/|$)/.test(p);
   if (!autorise) return erreur(res, 403, 'Ressource non accessible à un patient');
   if (/^\/(rendez-vous|ordonnances)\/?$/.test(p) && req.method === 'GET') {

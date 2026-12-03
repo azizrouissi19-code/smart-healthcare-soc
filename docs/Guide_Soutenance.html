@@ -207,7 +207,7 @@
   <h3><span class="tag GW">Gateway</span> <code>services/gateway/src/server.js</code></h3>
   <ul>
     <li><b>Login:</b> <code>POST /auth/login</code> returns a <b>JWT</b>, a signed token valid for 8 h that contains the user's role. Every later call sends it.</li>
-    <li><b>Roles:</b> a PATIENT can only use the portal, with lists filtered on their own ID. The gateway forces <code>?patientId=P001</code> on their requests. Calling GraphQL, SOAP or another patient's profile returns <b>403</b>.</li>
+    <li><b>Roles:</b> a PATIENT can only use the portal, and only for their own data: the REST service checks the owner of every appointment and prescription (403 otherwise). The gateway also forces <code>?patientId=P001</code> on their requests. Calling GraphQL, SOAP or another patient's profile returns <b>403</b>.</li>
     <li><b>Routing:</b> <code>/api/portail/*</code> → REST, <code>/soap/dossier</code> → SOAP, <code>/graphql</code> → GraphQL, <code>/api/orchestrateur/*</code> → orchestrator.</li>
     <li><b>The gRPC bridge:</b> a browser <b>cannot speak gRPC</b> natively, because it can't control HTTP/2 frames that way. So the gateway is itself a gRPC client and relays the stream to the browser as <b>SSE</b> (<code>/api/telemetrie/flux</code>). The industry name for this is "transcoding".</li>
     <li><b>Also:</b> a request ID on every call (<code>X-Request-Id</code>), logs, a rate limit of 600 requests/min, and <code>/health</code>, which checks all 5 services.</li>
@@ -255,7 +255,7 @@
     <li>Start <b>Docker Desktop</b> and wait until it says "Engine running".</li>
     <li>In the project folder: <code>docker compose up -d</code>, then wait about 40 s.</li>
     <li>Check it: <code>docker compose ps</code> (everything Up / healthy) and open http://localhost:8080/health (<code>"global":"UP"</code>).</li>
-    <li>Run <code>node tests/e2e.mjs</code>. You should see 39 passed. This also warms everything up.</li>
+    <li>Run <code>node tests/e2e.mjs</code>. You should see 45 passed. This also warms everything up.</li>
     <li><b>Restart</b> to get clean demo data: <code>docker compose restart</code>, then wait 30 s. The tests created appointments and interventions, and you want a fresh dashboard.</li>
     <li>Open these browser tabs in order: http://localhost:3000 (logged in as Médecin) · http://localhost:8080/api/portail/docs/ · http://localhost:8080/soap/dossier?wsdl</li>
     <li>Open VS Code on the project folder (to show code if asked) and the PowerPoint.</li>
@@ -288,8 +288,8 @@
     <li><b>Closed rights case.</b> Go to Orchestration, choose patient <b>P006</b> and type HYPERTHERMIE, then click "Déclencher le workflow". Step 6 shows <b>IGNOREE</b> and the status is still TERMINE.
       <p class="say">Salma a une vignette expirée : les droits sont fermés. Le workflow ne bloque pas la prise en charge médicale ; seule la feuille de soins est reportée pour régularisation.</p></li>
     <li><b>Patient view.</b> Click Déconnexion, then the "Patient P001" button. Only the <b>Portail patient</b> appears, and the <b>URGENTE</b> appointment created by the orchestrator is listed. Book a slot (201), then cancel it (204).
-      <p class="say">Côté patient, la Gateway limite l'accès au portail et filtre les listes sur son identifiant. Il voit le rendez-vous urgent réservé automatiquement. Je réserve puis j'annule un créneau : c'est le CRUD REST.</p></li>
-    <li>(If time is left) In the terminal: <code>node tests/e2e.mjs</code> → 39/39.</li>
+      <p class="say">Côté patient, la Gateway limite l'accès au portail, et le service REST vérifie que chaque ressource lui appartient. Il voit le rendez-vous urgent réservé automatiquement. Je réserve puis j'annule un créneau : c'est le CRUD REST.</p></li>
+    <li>(If time is left) In the terminal: <code>node tests/e2e.mjs</code> → 45/45.</li>
   </ol>
   <div class="tip"><b>Demo traps to avoid:</b>
     <ul>
@@ -344,7 +344,7 @@
   <details><summary>Les barèmes CNAM et les seuils médicaux sont-ils réels ?</summary>
     <p>Ils sont inspirés des nomenclatures réelles (lettres-clés C, CS, K, B…, taux de 80 % ou 50 %, APCI à 100 %) mais les valeurs sont simulées à but pédagogique, comme l'indique le code.</p></details>
   <details><summary>Comment avez-vous testé ?</summary>
-    <p>Un script de tests de bout en bout (tests/e2e.mjs) passe par la Gateway comme un vrai client : 39 vérifications couvrant la sécurité (401, 403), le CRUD REST (201, 204, 409), SOAP (droits, feuille signée, Fault), GraphQL (filtres, requête consolidée) la carte temps réel et le workflow complet, y compris le cas des droits fermés. Il passe en local et sous Docker.</p></details>
+    <p>Un script de tests de bout en bout (tests/e2e.mjs) passe par la Gateway comme un vrai client : 45 vérifications couvrant la sécurité (401, 403), le CRUD REST (201, 204, 409), SOAP (droits, feuille signée, Fault), GraphQL (filtres, requête consolidée) la carte temps réel et le workflow complet, y compris le cas des droits fermés. Il passe en local et sous Docker.</p></details>
   <details><summary>Qu'est-ce que l'interopérabilité ici ?</summary>
     <p>Quatre technologies aux formats différents (XML, JSON, Protobuf binaire) coopèrent dans un même processus métier grâce à des contrats publiés et à un orchestrateur qui traduit entre elles. Le client, lui, ne voit qu'une seule Gateway.</p></details>
 </section>
