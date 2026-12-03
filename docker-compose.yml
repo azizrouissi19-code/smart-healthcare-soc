@@ -1,6 +1,6 @@
 # Plateforme Smart Healthcare — architecture microservices
 # Lancement : docker compose up --build
-# Seuls la Gateway (8080) et le client web (3000) sont exposés sur la machine hôte ;
+# La Gateway (8080) et le client web (3000) sont exposés, ainsi que gRPC (50051) pour les tests ;
 # les microservices communiquent sur le réseau interne "smarthealth".
 name: smarthealth
 

@@ -96,6 +96,7 @@ function deconnexion() {
   etat.token = null; etat.utilisateur = null;
   if (etat.sseTele) etat.sseTele.close();
   if (etat.sseOrch) etat.sseOrch.close();
+  if (window.fermerCarte) fermerCarte();
   $('#application').hidden = true; $('#ecran-connexion').hidden = false;
 }
 
@@ -105,6 +106,7 @@ const VUES = [
   { id: 'telemetrie', titre: 'Télémétrie temps réel', proto: 'gRPC', roles: ['MEDECIN', 'ADMIN'] },
   { id: 'dashboard', titre: 'Tableau de bord médical', proto: 'GraphQL', roles: ['MEDECIN', 'ADMIN'] },
   { id: 'orchestration', titre: 'Orchestration des urgences', proto: 'Workflow', roles: ['MEDECIN', 'ADMIN'] },
+  { id: 'carte', titre: 'Carte des urgences', proto: 'REST', roles: ['MEDECIN', 'ADMIN'] },
   { id: 'portail', titre: 'Portail patient', proto: 'REST', roles: ['MEDECIN', 'ADMIN', 'PATIENT'] },
   { id: 'assurance', titre: 'Dossier & assurance CNAM', proto: 'SOAP', roles: ['MEDECIN', 'ADMIN'] },
   { id: 'architecture', titre: 'Architecture & API', roles: ['MEDECIN', 'ADMIN', 'PATIENT'] },
@@ -116,6 +118,7 @@ function construireNavigation() {
   return vues;
 }
 function afficher(id) {
+  if (window.fermerCarte) fermerCarte();
   etat.vue = id;
   $$('#navigation button').forEach((b) => b.classList.toggle('actif', b.dataset.vue === id));
   $('#titre-vue').textContent = VUES.find((v) => v.id === id).titre;
@@ -628,7 +631,7 @@ vues.architecture = async () => {
       <g font-family="Segoe UI, sans-serif" font-size="13">
         <rect x="330" y="10" width="240" height="54" rx="10" fill="#fff" stroke="#c9d4db"/><text x="450" y="34" text-anchor="middle" font-weight="600">Client web</text><text x="450" y="52" text-anchor="middle" fill="#5b6b77" font-size="11">navigateur · :3000</text>
         <line x1="450" y1="64" x2="450" y2="104" stroke="#8a9aa5" marker-end="url(#fl)"/>
-        <text x="460" y="88" fill="#5b6b77" font-size="11">HTTPS · JWT · SSE</text>
+        <text x="460" y="88" fill="#5b6b77" font-size="11">HTTP · JWT · SSE</text>
         <rect x="250" y="106" width="400" height="62" rx="10" fill="#e6f4f2" stroke="#0f766e"/><text x="450" y="131" text-anchor="middle" font-weight="600" fill="#0f766e">API Gateway :8080</text><text x="450" y="151" text-anchor="middle" fill="#41605c" font-size="11">auth JWT · rôles · routage · passerelle gRPC→SSE · /health</text>
         <rect x="365" y="196" width="170" height="56" rx="10" fill="#fff4e0" stroke="#b26a00"/><text x="450" y="220" text-anchor="middle" font-weight="600" fill="#7a4a00">Orchestrateur :8004</text><text x="450" y="238" text-anchor="middle" fill="#7a4a00" font-size="11">workflow d'urgence</text>
         <line x1="450" y1="168" x2="450" y2="194" stroke="#8a9aa5" marker-end="url(#fl)"/>

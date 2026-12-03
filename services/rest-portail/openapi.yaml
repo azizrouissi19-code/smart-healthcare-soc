@@ -147,6 +147,36 @@ components:
         type: { type: string }
         base: { type: string }
         statut: { type: string, enum: [DISPONIBLE, EN_MISSION] }
+    Coordonnees: { type: array, description: '[latitude, longitude]', items: { type: number }, minItems: 2, maxItems: 2, example: [36.8625, 10.1956] }
+    PositionAmbulance:
+      type: object
+      properties:
+        ambulanceId: { type: string, example: AMB-02 }
+        immatriculation: { type: string }
+        type: { type: string }
+        base: { type: string }
+        phase: { type: string, enum: [A_LA_BASE, EN_ROUTE, SUR_PLACE, TRANSPORT, RETOUR] }
+        position: { $ref: '#/components/schemas/Coordonnees' }
+        avancement: { type: number, minimum: 0, maximum: 1 }
+        distanceRestanteM: { type: integer }
+        minutesRestantes: { type: integer, description: Estimation à vitesse réelle (la simulation est accélérée) }
+        interventionId: { type: string, nullable: true }
+        patientId: { type: string, nullable: true }
+        hopitalId: { type: string }
+    Trajet:
+      type: object
+      properties:
+        distance: { type: integer, description: mètres }
+        duree: { type: integer, description: secondes }
+        points: { type: array, items: { $ref: '#/components/schemas/Coordonnees' } }
+    Itineraire:
+      type: object
+      properties:
+        interventionId: { type: string }
+        hopitalId: { type: string }
+        versPatient: { $ref: '#/components/schemas/Trajet' }
+        versHopital: { $ref: '#/components/schemas/Trajet' }
+        retourBase: { $ref: '#/components/schemas/Trajet' }
     DemandeAmbulance:
       type: object
       required: [patientId]
@@ -165,8 +195,10 @@ components:
         ambulanceId: { type: string }
         immatriculation: { type: string }
         typeAmbulance: { type: string }
+        hopital: { type: string, example: Hôpital Charles Nicolle }
+        distanceMetres: { type: integer, example: 3635 }
         delaiEstimeMinutes: { type: integer }
-        statut: { type: string, enum: [EN_ROUTE, SUR_PLACE, TERMINEE, ANNULEE] }
+        statut: { type: string, enum: [EN_ROUTE, SUR_PLACE, TRANSPORT, TERMINEE, ANNULEE] }
         creeLe: { type: string, format: date-time }
 security:
   - bearerAuth: []
@@ -301,6 +333,26 @@ paths:
       summary: Flotte d'ambulances et disponibilité
       responses:
         '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Ambulance' } } } } }
+  /ambulances/positions:
+    get:
+      tags: [Urgences]
+      summary: Position actuelle (GPS simulé) de chaque ambulance
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/PositionAmbulance' } } } } }
+  /ambulances/flux:
+    get:
+      tags: [Urgences]
+      summary: Flux temps réel des positions (SSE, événement « positions » chaque seconde)
+      responses:
+        '200': { description: Flux Server-Sent Events, content: { text/event-stream: { schema: { type: string } } } }
+  /carte:
+    get:
+      tags: [Urgences]
+      summary: Bases, hôpitaux et domiciles à afficher sur la carte
+      parameters:
+        - { name: reseau, in: query, schema: { type: boolean }, description: Ajoute le réseau routier (fond de carte hors ligne) }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object } } } }
   /interventions-ambulance:
     get:
       tags: [Urgences]
@@ -335,8 +387,16 @@ paths:
             schema:
               type: object
               required: [statut]
-              properties: { statut: { type: string, enum: [EN_ROUTE, SUR_PLACE, TERMINEE, ANNULEE] } }
+              properties: { statut: { type: string, enum: [EN_ROUTE, SUR_PLACE, TRANSPORT, TERMINEE, ANNULEE] } }
       responses:
         '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/InterventionAmbulance' } } } }
         '400': { $ref: '#/components/responses/Erreur400' }
+        '404': { $ref: '#/components/responses/Erreur404' }
+  /interventions-ambulance/{id}/itineraire:
+    parameters: [ { $ref: '#/components/parameters/IdChemin' } ]
+    get:
+      tags: [Urgences]
+      summary: Itinéraire routier de l'intervention (base, domicile, hôpital, retour)
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Itineraire' } } } }
         '404': { $ref: '#/components/responses/Erreur404' }

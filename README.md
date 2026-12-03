@@ -38,7 +38,7 @@ powershell -ExecutionPolicy Bypass -File scripts\stop-local.ps1    # arrête la 
 
 ### Tests de bout en bout
 ```bash
-node tests/e2e.mjs            # 34 vérifications via la Gateway (sécurité, 4 protocoles, workflow)
+node tests/e2e.mjs            # 39 vérifications via la Gateway (sécurité, 4 protocoles, workflow)
 ```
 
 ---
@@ -104,6 +104,8 @@ node tests/e2e.mjs            # 34 vérifications via la Gateway (sécurité, 4 
 
 Robustesse : chaque étape est réessayée (2 tentatives, délai d'expiration de 5 s). Les étapes critiques (dossier, fiche) font échouer le workflow, les autres le rendent `PARTIEL`. Les alertes du même patient dans une fenêtre de 2 min sont **regroupées** (une seule intervention). La progression est diffusée en temps réel au client (SSE).
 
+**Carte des urgences** : `rest-portail` engage l'ambulance libre la plus proche par la route, puis diffuse la position des véhicules chaque seconde (SSE `/ambulances/flux`). GPS simulé en temps accéléré sur des itinéraires réels pré-calculés (OSRM / OpenStreetMap, `scripts/generer-itineraires.mjs`) ; sans Internet, le réseau routier local remplace le fond de carte.
+
 Le patient **P006** a une vignette CNAM expirée, ce qui permet de montrer l'adaptation du workflow aux droits fermés.
 
 ---
@@ -114,7 +116,7 @@ Le patient **P006** a une vignette CNAM expirée, ce qui permet de montrer l'ada
 - **Routage** : `/api/portail/*` → REST, `/soap/dossier` → SOAP, `/graphql` → GraphQL, `/api/orchestrateur/*` → orchestrateur.
 - **Passerelle gRPC → HTTP** : le navigateur ne parle pas gRPC nativement. La Gateway est donc cliente gRPC et relaie le flux en **Server-Sent Events** (`/api/telemetrie/flux`) ou en JSON (`/injecter`, `/derniere`, `/alertes`).
 - Identifiant de corrélation `X-Request-Id`, journalisation, **limitation de débit** (600 req/min), **santé agrégée** (`/health`).
-- **Docker** : un `Dockerfile` par microservice (image `node:20-alpine`, utilisateur non root, `HEALTHCHECK`) et `docker-compose.yml` avec réseau interne. Seuls la Gateway et le client sont exposés.
+- **Docker** : un `Dockerfile` par microservice (image `node:20-alpine`, utilisateur non root, `HEALTHCHECK`) et `docker-compose.yml` avec réseau interne. La Gateway et le client sont exposés, ainsi que le port gRPC 50051 pour les tests.
 
 ---
 
@@ -124,12 +126,13 @@ Le patient **P006** a une vignette CNAM expirée, ce qui permet de montrer l'ada
 2. **Architecture & API** : tous les services sont UP, avec les liens vers les 4 contrats.
 3. **Télémétrie temps réel** : les 6 patients sont mis à jour chaque seconde (flux gRPC).
 4. Injecter un **ARRET_CARDIAQUE** sur P001. La carte passe au rouge et une alerte s'affiche.
-5. **Orchestration** : les 8 étapes gRPC → SOAP → REST → GraphQL s'exécutent en environ 100 ms.
+5. **Carte des urgences** : l'ambulance la plus proche roule vers P001, puis vers l'hôpital.
+   **Orchestration** : les 8 étapes gRPC → SOAP → REST → GraphQL s'exécutent en moins de 0,5 s.
 6. **Tableau de bord médical** : P001 est passé en CRITIQUE ; ouvrir son dossier consolidé (une requête GraphQL).
 7. **Dossier & assurance CNAM** : `emettreFeuilleDeSoins`, puis afficher les enveloppes XML échangées.
 8. **Orchestration** : déclencher sur **P006** pour montrer l'étape *feuille de soins* ignorée (droits fermés).
 9. Se reconnecter en **Patient P001**. Seul le portail est visible ; le rendez-vous urgent créé par l'orchestrateur y apparaît.
-10. Lancer `node tests/e2e.mjs` : 34/34.
+10. Lancer `node tests/e2e.mjs` : 39/39.
 
 ---
 
@@ -147,7 +150,8 @@ SmartHealthcare_SOC/
 │   ├── orchestrateur/                workflow métier
 │   └── gateway/                      API Gateway
 ├── client/                           client web (HTML/CSS/JS) + nginx
-├── docs/Soutenance_SmartHealthcare.pptx  présentation (14 diapositives + notes orateur)
+├── docs/Soutenance_SmartHealthcare.pptx  présentation (15 diapositives + notes orateur)
+├── docs/Demo_SmartHealthcare.mp4     vidéo de démonstration (3 min 20)
 ├── docs/captures/                    captures d'écran du client
 ├── tests/e2e.mjs                     tests de bout en bout
 ├── scripts/                          démarrage / arrêt sans Docker

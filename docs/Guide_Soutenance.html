@@ -92,7 +92,7 @@
       <li>issues a signed care sheet (feuille de soins),</li>
       <li>and shows the doctor a complete emergency file on the dashboard.</li>
     </ol>
-    <p>All of this takes about <b>100 ms</b>.</p>
+    <p>All of this takes <b>less than half a second</b> (about 60–350 ms; the first run after a restart is the slowest).</p>
   </div>
   <p>The subject asks you to build this with <b>4 separate services, each using a different protocol</b> (SOAP, REST, GraphQL, gRPC). A <b>coordinator</b> (the orchestrator) links them, and <b>one entrance door</b> (the API Gateway) serves a <b>single web app</b>. Everything runs in <b>Docker containers</b>.</p>
   <p>The real point of the project is <b>not</b> any single service. It is showing that <b>different technologies can work together</b> (interoperability). That is what "Service Oriented Computing" is about.</p>
@@ -207,7 +207,7 @@
   <h3><span class="tag GW">Gateway</span> <code>services/gateway/src/server.js</code></h3>
   <ul>
     <li><b>Login:</b> <code>POST /auth/login</code> returns a <b>JWT</b>, a signed token valid for 8 h that contains the user's role. Every later call sends it.</li>
-    <li><b>Roles:</b> a PATIENT can only use the portal, and only for their own data. The gateway even forces <code>?patientId=P001</code> on their requests. Calling GraphQL, SOAP or another patient's profile returns <b>403</b>.</li>
+    <li><b>Roles:</b> a PATIENT can only use the portal, with lists filtered on their own ID. The gateway forces <code>?patientId=P001</code> on their requests. Calling GraphQL, SOAP or another patient's profile returns <b>403</b>.</li>
     <li><b>Routing:</b> <code>/api/portail/*</code> → REST, <code>/soap/dossier</code> → SOAP, <code>/graphql</code> → GraphQL, <code>/api/orchestrateur/*</code> → orchestrator.</li>
     <li><b>The gRPC bridge:</b> a browser <b>cannot speak gRPC</b> natively, because it can't control HTTP/2 frames that way. So the gateway is itself a gRPC client and relays the stream to the browser as <b>SSE</b> (<code>/api/telemetrie/flux</code>). The industry name for this is "transcoding".</li>
     <li><b>Also:</b> a request ID on every call (<code>X-Request-Id</code>), logs, a rate limit of 600 requests/min, and <code>/health</code>, which checks all 5 services.</li>
@@ -234,6 +234,7 @@
     <tr><td>"How does authentication work?"</td><td><code>services/gateway/src/server.js</code>: functions <code>authentifier</code>, <code>roles</code>, <code>restreindrePatient</code></td></tr>
     <tr><td>"How is the care sheet signed?"</td><td><code>services/soap-dossier/src/server.js</code>: function <code>signer</code> (HMAC-SHA256)</td></tr>
     <tr><td>"Show a Dockerfile / compose"</td><td><code>services/gateway/Dockerfile</code>, <code>docker-compose.yml</code></td></tr>
+    <tr><td>"How does the live map work?"</td><td><code>services/rest-portail/src/flotte.js</code> (nearest ambulance, positions), <code>client/carte.js</code> (map)</td></tr>
     <tr><td>"How did you test?"</td><td><code>tests/e2e.mjs</code>, run <code>node tests/e2e.mjs</code></td></tr>
   </table>
 </section>
@@ -254,7 +255,7 @@
     <li>Start <b>Docker Desktop</b> and wait until it says "Engine running".</li>
     <li>In the project folder: <code>docker compose up -d</code>, then wait about 40 s.</li>
     <li>Check it: <code>docker compose ps</code> (everything Up / healthy) and open http://localhost:8080/health (<code>"global":"UP"</code>).</li>
-    <li>Run <code>node tests/e2e.mjs</code>. You should see 34 passed. This also warms everything up.</li>
+    <li>Run <code>node tests/e2e.mjs</code>. You should see 39 passed. This also warms everything up.</li>
     <li><b>Restart</b> to get clean demo data: <code>docker compose restart</code>, then wait 30 s. The tests created appointments and interventions, and you want a fresh dashboard.</li>
     <li>Open these browser tabs in order: http://localhost:3000 (logged in as Médecin) · http://localhost:8080/api/portail/docs/ · http://localhost:8080/soap/dossier?wsdl</li>
     <li>Open VS Code on the project folder (to show code if asked) and the PowerPoint.</li>
@@ -265,7 +266,7 @@
 <!-- 8 -->
 <section id="demo">
   <h2>8. Demo script, click by click (about 6 minutes)</h2>
-  <p>Do the slides first (about 8 min), then switch to the browser at slide 13 "Scénario de démonstration".</p>
+  <p>Do the slides first (about 8 min), then switch to the browser at slide 14 "Scénario de démonstration".</p>
   <ol class="steps">
     <li><b>Architecture & API</b> (left menu). Show the services table, all <b>UP</b>, and the 4 contract links. Click "Swagger UI" quickly, then go back.
       <p class="say">Les cinq services sont en ligne, la Gateway les surveille via /health. Chaque service publie son contrat : WSDL, OpenAPI, SDL et proto.</p></li>
@@ -273,7 +274,9 @@
       <p class="say">Chaque carte reçoit une mesure par seconde. Les capteurs IoT simulés envoient un flux gRPC client-streaming ; la Gateway relaie le flux au navigateur en Server-Sent Events, car un navigateur ne parle pas gRPC nativement.</p></li>
     <li><b>Injection.</b> Patient <b>P001</b>, incident <b>ARRET_CARDIAQUE</b>, click the red button. The card turns red, the curve drops, and red notifications appear.
       <p class="say">J'injecte une mesure critique : fréquence cardiaque à 18. Le service gRPC détecte le dépassement de seuil en une dizaine de millisecondes et émet l'alerte en server-streaming.</p></li>
-    <li><b>Orchestration des urgences.</b> The new run <b>WF-…</b> is at the top with its 8 steps, all OK, status TERMINE, about 100 ms.
+    <li><b>Carte des urgences</b> (go there right after the injection, the mission lasts 2 minutes). The nearest free ambulance is on its way. Click it in the list to follow it, then "Voir tout". Come back after the orchestration step to see the trip to the hospital.
+      <p class="say">L'alerte a engagé automatiquement l'ambulance libre la plus proche par la route. Le service REST diffuse sa position chaque seconde en Server-Sent Events, à travers la Gateway. Les rues sont réelles ; le GPS est simulé et le temps accéléré.</p></li>
+    <li><b>Orchestration des urgences.</b> The new run <b>WF-…</b> is at the top with its 8 steps, all OK, status TERMINE, in less than 0.5 s.
       <p class="say">L'alerte a déclenché automatiquement le processus métier : SOAP pour le dossier et les droits CNAM, REST pour l'ambulance et le rendez-vous urgent, SOAP pour la feuille de soins, puis GraphQL pour la fiche d'intervention. Les trois alertes du même arrêt cardiaque ont été regroupées en une seule intervention.</p>
       Read 2 or 3 step details aloud: the blood group and Pénicilline allergy, the ambulance AMB-0x, the appointment in CARDIOLOGIE.</li>
     <li><b>Tableau de bord médical.</b> Ahmed Trabelsi is now <b>CRITIQUE</b>. Click his row. Open "Requête GraphQL envoyée" to show the query, then change the grouping TYPE → MOIS.
@@ -285,8 +288,8 @@
     <li><b>Closed rights case.</b> Go to Orchestration, choose patient <b>P006</b> and type HYPERTHERMIE, then click "Déclencher le workflow". Step 6 shows <b>IGNOREE</b> and the status is still TERMINE.
       <p class="say">Salma a une vignette expirée : les droits sont fermés. Le workflow ne bloque pas la prise en charge médicale ; seule la feuille de soins est reportée pour régularisation.</p></li>
     <li><b>Patient view.</b> Click Déconnexion, then the "Patient P001" button. Only the <b>Portail patient</b> appears, and the <b>URGENTE</b> appointment created by the orchestrator is listed. Book a slot (201), then cancel it (204).
-      <p class="say">Côté patient, la Gateway restreint l'accès à ses propres données. Il voit le rendez-vous urgent réservé automatiquement. Je réserve puis j'annule un créneau : c'est le CRUD REST.</p></li>
-    <li>(If time is left) In the terminal: <code>node tests/e2e.mjs</code> → 34/34.</li>
+      <p class="say">Côté patient, la Gateway limite l'accès au portail et filtre les listes sur son identifiant. Il voit le rendez-vous urgent réservé automatiquement. Je réserve puis j'annule un créneau : c'est le CRUD REST.</p></li>
+    <li>(If time is left) In the terminal: <code>node tests/e2e.mjs</code> → 39/39.</li>
   </ol>
   <div class="tip"><b>Demo traps to avoid:</b>
     <ul>
@@ -306,14 +309,17 @@
     <tr><td>Telemetry cards say "En attente du capteur…"</td><td><code>docker compose restart iot-capteur</code></td></tr>
     <tr><td>A service is DOWN in the left menu</td><td><code>docker compose restart &lt;name&gt;</code>, for example <code>orchestrateur</code></td></tr>
     <tr><td>Docker won't start</td><td>Use <code>scripts\start-local.ps1</code> (no Docker needed)</td></tr>
-    <tr><td>Nothing works at all</td><td>Show the screenshots in the slides (slides 6, 8 and 11) and <code>docs/captures/</code>, and explain them</td></tr>
+    <tr><td>The map background is grey</td><td>No internet: the local road network is drawn instead, and the ambulances still move. Continue normally.</td></tr>
+    <tr><td>Nothing works at all</td><td>Show the screenshots in the slides (slides 6, 8, 9 and 12), play <code>docs/Demo_SmartHealthcare.mp4</code> (3 min 20) and <code>docs/captures/</code>, and explain them</td></tr>
   </table>
 </section>
 
 <!-- 10 -->
 <section id="qa">
   <h2>10. Likely jury questions (answers in French)</h2>
-  <details><summary>Pourquoi SOAP pour l'assurance et pas REST ?</summary>
+  <details><summary>Comment fonctionne la carte en temps réel ? Pourquoi SSE et pas gRPC ?</summary>
+    <p>Le service REST possède la flotte. Il choisit l'ambulance libre dont le trajet est le plus court en durée, puis calcule sa position le long d'un itinéraire routier pré-calculé (OSRM / OpenStreetMap). Les positions partent chaque seconde en Server-Sent Events : le flux va dans un seul sens et le navigateur le lit nativement, sans passerelle gRPC. Le GPS est simulé ; avec de vrais véhicules, il suffirait de remplacer ce calcul par les positions reçues.</p></details>
+    <details><summary>Pourquoi SOAP pour l'assurance et pas REST ?</summary>
     <p>Parce que c'est un système legacy institutionnel : le WSDL impose un contrat strict et typé (XSD : motifs, énumérations des lettres-clés), les erreurs sont normalisées (SOAP Fault) et les documents sont certifiés. Les organismes comme la CNAM exposent encore ce type d'interface. SOAP permet aussi WS-Security, que nous citons en perspective.</p></details>
   <details><summary>Quelle différence entre REST et GraphQL ?</summary>
     <p>En REST, le serveur fixe la forme des ressources et il faut plusieurs appels pour assembler un dossier (sur-chargement ou sous-chargement de données). En GraphQL, un seul point d'entrée et le client décrit exactement les champs voulus : un seul aller-retour. REST profite mieux du cache HTTP et reste plus simple pour du CRUD.</p></details>
@@ -324,7 +330,7 @@
   <details><summary>Comment le navigateur reçoit-il le flux gRPC ?</summary>
     <p>Le navigateur ne peut pas faire de gRPC natif. La Gateway est cliente gRPC (SurveillerFlux) et retransmet chaque événement en Server-Sent Events. Une alternative aurait été gRPC-Web avec un proxy Envoy.</p></details>
   <details><summary>À quoi sert l'API Gateway ?</summary>
-    <p>Point d'entrée unique : le client ne connaît qu'une adresse. Elle centralise l'authentification JWT, le contrôle par rôle, le routage, la limitation de débit, la journalisation avec identifiant de corrélation et la santé agrégée. Les microservices ne sont pas exposés directement.</p></details>
+    <p>Point d'entrée unique : le client ne connaît qu'une adresse. Elle centralise l'authentification JWT, le contrôle par rôle, le routage, la limitation de débit, la journalisation avec identifiant de corrélation et la santé agrégée. Les microservices HTTP ne sont pas exposés directement ; seul le port gRPC 50051 l'est aussi, pour les tests.</p></details>
   <details><summary>Que se passe-t-il si un service tombe pendant le workflow ?</summary>
     <p>Chaque étape est réessayée deux fois avec un délai d'expiration. Si une étape non critique échoue (par exemple l'ambulance), le workflow continue et finit en PARTIEL, l'échec est tracé. Si une étape critique échoue (dossier ou fiche finale), il finit en ECHEC. En perspective : le pattern saga avec compensation et un bus de messages.</p></details>
   <details><summary>Orchestration ou chorégraphie ?</summary>
@@ -338,7 +344,7 @@
   <details><summary>Les barèmes CNAM et les seuils médicaux sont-ils réels ?</summary>
     <p>Ils sont inspirés des nomenclatures réelles (lettres-clés C, CS, K, B…, taux de 80 % ou 50 %, APCI à 100 %) mais les valeurs sont simulées à but pédagogique, comme l'indique le code.</p></details>
   <details><summary>Comment avez-vous testé ?</summary>
-    <p>Un script de tests de bout en bout (tests/e2e.mjs) passe par la Gateway comme un vrai client : 34 vérifications couvrant la sécurité (401, 403), le CRUD REST (201, 204, 409), SOAP (droits, feuille signée, Fault), GraphQL (filtres, requête consolidée) et le workflow complet, y compris le cas des droits fermés. Il passe en local et sous Docker.</p></details>
+    <p>Un script de tests de bout en bout (tests/e2e.mjs) passe par la Gateway comme un vrai client : 39 vérifications couvrant la sécurité (401, 403), le CRUD REST (201, 204, 409), SOAP (droits, feuille signée, Fault), GraphQL (filtres, requête consolidée) la carte temps réel et le workflow complet, y compris le cas des droits fermés. Il passe en local et sous Docker.</p></details>
   <details><summary>Qu'est-ce que l'interopérabilité ici ?</summary>
     <p>Quatre technologies aux formats différents (XML, JSON, Protobuf binaire) coopèrent dans un même processus métier grâce à des contrats publiés et à un orchestrateur qui traduit entre elles. Le client, lui, ne voit qu'une seule Gateway.</p></details>
 </section>
