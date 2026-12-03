@@ -112,6 +112,24 @@ if (exec) {
   const f = fiche.data.ficheIntervention;
   verifier('fiche d\'intervention consolidée visible dans GraphQL', !!f && f.patient.niveauRisque === 'CRITIQUE' && !!f.ambulance && f.rendezVous.specialite === 'GERIATRIE' && !!f.numeroFeuilleDeSoins, JSON.stringify(fiche));
 }
+// Carte temps réel : le véhicule engagé avance et l'itinéraire est disponible
+const positions = async () => (await http('GET', '/api/portail/ambulances/positions', { token: medecin })).data;
+const p1 = await positions();
+const engagee = p1.find((a) => a.patientId === 'P003');
+verifier('carte : 4 ambulances géolocalisées, une engagée pour P003', p1.length === 4 && p1.every((a) => a.position.length === 2) && !!engagee, JSON.stringify(p1));
+if (engagee) {
+  await attendre(2500);
+  const p2 = (await positions()).find((a) => a.ambulanceId === engagee.ambulanceId);
+  verifier('carte : le véhicule se déplace en temps réel', engagee.phase === 'SUR_PLACE' || String(p2.position) !== String(engagee.position), JSON.stringify([engagee, p2]));
+  const iti = (await http('GET', `/api/portail/interventions-ambulance/${engagee.interventionId}/itineraire`, { token: medecin })).data;
+  verifier('carte : itinéraire routier (domicile puis hôpital)', iti.versPatient.points.length > 1 && iti.versHopital.points.length > 1);
+}
+const flux = await fetch(`${GW}/api/portail/ambulances/flux?token=${medecin}`);
+const lecteur = flux.body.getReader();
+const bloc = new TextDecoder().decode((await lecteur.read()).value);
+await lecteur.cancel();
+verifier('carte : flux SSE des positions via la Gateway', bloc.includes('event: positions'));
+verifier('carte : interdite à un patient (403)', (await http('GET', '/api/portail/ambulances/positions', { token: patient })).status === 403);
 // Cas des droits fermés : P006 (vignette expirée) → feuille de soins non émise, workflow malgré tout complet
 const man = await http('POST', '/api/orchestrateur/workflow/declencher', { token: medecin, json: { patientId: 'P006', type: 'HYPERTHERMIE' } });
 const etapeFeuille = man.data && man.data.etapes && man.data.etapes.find((e) => e.nom.startsWith('Émission'));

@@ -112,7 +112,7 @@ function restreindrePatient(req, res, next) {
 // ---------- Routage vers les microservices ----------
 const proxy = (cible, reecriture) => createProxyMiddleware({
   target: cible, changeOrigin: true, pathRewrite: reecriture, proxyTimeout: 15000,
-  on: { error: (err, req, res) => { if (!res.headersSent) erreur(res, 502, `Service indisponible : ${err.code || err.message}`); } },
+  on: { error: (err, req, res) => { if (!res.headersSent) erreur(res, 502, `Service indisponible : ${err.code || err.message}`); else res.end(); } }, // flux coupé : le navigateur se reconnecte
 });
 
 // Contrats publics (WSDL, OpenAPI, SDL, proto)

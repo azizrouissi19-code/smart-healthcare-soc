@@ -7,6 +7,7 @@ const express = require('express');
 const YAML = require('yaml');
 const swaggerUi = require('swagger-ui-express');
 const d = require('./donnees');
+const { creerFlotte } = require('./flotte');
 
 const PORT = process.env.PORT || 8002;
 const BASE = '/api/v1';
@@ -21,6 +22,7 @@ const store = {
   ambulances: d.ambulances,
   interventions: [],
 };
+const flotte = creerFlotte(store.ambulances, DUREE_MISSION_MS);
 let seqRdv = 1; let seqInt = 1;
 
 const app = express();
@@ -180,6 +182,36 @@ app.get(`${BASE}/ordonnances/:id`, (req, res) => {
 
 // --- Ambulances & interventions --------------------------------------
 app.get(`${BASE}/ambulances`, (req, res) => res.json(store.ambulances));
+// Données de la carte : bases, hôpitaux, domiciles ; ?reseau=true ajoute les routes (fond de carte hors ligne)
+app.get(`${BASE}/carte`, (req, res) => {
+  const { bases, hopitaux, patients, trajets } = flotte.carte;
+  res.json({
+    bases, hopitaux, patients, dureeMissionMs: DUREE_MISSION_MS,
+    ...(req.query.reseau === 'true' ? { reseau: Object.values(trajets).map((t) => t.points) } : {}),
+  });
+});
+app.get(`${BASE}/ambulances/positions`, (req, res) => res.json(flotte.positions()));
+// Flux temps réel (Server-Sent Events) : une position par véhicule et par seconde
+const abonnesPositions = new Set();
+app.get(`${BASE}/ambulances/flux`, (req, res) => {
+  res.set({ 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive', 'X-Accel-Buffering': 'no' });
+  res.flushHeaders();
+  res.write(`event: positions\ndata: ${JSON.stringify(flotte.positions())}\n\n`);
+  abonnesPositions.add(res);
+  req.on('close', () => abonnesPositions.delete(res));
+});
+setInterval(() => {
+  flotte.avancer();
+  if (!abonnesPositions.size) return;
+  const msg = `event: positions\ndata: ${JSON.stringify(flotte.positions())}\n\n`;
+  for (const res of abonnesPositions) res.write(msg);
+}, 1000);
+app.get(`${BASE}/interventions-ambulance/:id/itineraire`, (req, res) => {
+  const i = trouver(store.interventions, req.params.id);
+  if (!i) return erreur(res, 404, 'Intervention introuvable');
+  const t = flotte.trajetsDe(i.ambulanceId, i.patientId);
+  res.json({ interventionId: i.id, hopitalId: t.hopitalId, versPatient: t.EN_ROUTE, versHopital: t.TRANSPORT, retourBase: t.RETOUR });
+});
 app.get(`${BASE}/interventions-ambulance`, (req, res) => {
   const { patientId } = req.query;
   res.json(store.interventions.filter((i) => !patientId || i.patientId === patientId));
@@ -193,27 +225,29 @@ app.post(`${BASE}/interventions-ambulance`, (req, res) => {
   const { patientId, motif, gravite = 'CRITIQUE' } = req.body || {};
   if (!patientId) return erreur(res, 400, 'patientId obligatoire');
   const p = exigerPatient(req, res); if (!p) return;
-  const amb = store.ambulances.find((a) => a.statut === 'DISPONIBLE');
+  const amb = flotte.choisir(patientId); // la plus proche par la route
   if (!amb) return erreur(res, 409, 'Aucune ambulance disponible');
-  amb.statut = 'EN_MISSION';
+  const trajets = flotte.trajetsDe(amb.id, patientId);
   const intervention = {
     id: `INT-${String(seqInt++).padStart(5, '0')}`, patientId, adresse: p.adresse, motif: motif || 'Urgence télésurveillance', gravite,
     ambulanceId: amb.id, immatriculation: amb.immatriculation, typeAmbulance: amb.type,
-    delaiEstimeMinutes: 8 + Math.floor(Math.random() * 12), statut: 'EN_ROUTE', creeLe: new Date().toISOString(),
+    hopital: flotte.carte.hopitaux[trajets.hopitalId].nom, distanceMetres: trajets.EN_ROUTE.distance,
+    delaiEstimeMinutes: Math.ceil(trajets.EN_ROUTE.duree / 60), statut: 'EN_ROUTE', creeLe: new Date().toISOString(),
   };
   store.interventions.push(intervention);
-  // Cycle de vie simulé de la mission
-  setTimeout(() => { intervention.statut = 'SUR_PLACE'; }, DUREE_MISSION_MS / 2);
-  setTimeout(() => { intervention.statut = 'TERMINEE'; amb.statut = 'DISPONIBLE'; }, DUREE_MISSION_MS);
+  flotte.engager(amb, intervention);
   res.status(201).location(`${BASE}/interventions-ambulance/${intervention.id}`).json(intervention);
 });
 app.patch(`${BASE}/interventions-ambulance/:id`, (req, res) => {
   const i = trouver(store.interventions, req.params.id);
   if (!i) return erreur(res, 404, 'Intervention introuvable');
-  const statuts = ['EN_ROUTE', 'SUR_PLACE', 'TERMINEE', 'ANNULEE'];
+  const statuts = ['EN_ROUTE', 'SUR_PLACE', 'TRANSPORT', 'TERMINEE', 'ANNULEE'];
   if (!statuts.includes(req.body.statut)) return erreur(res, 400, `statut doit être l'un de : ${statuts.join(', ')}`);
   i.statut = req.body.statut;
-  if (['TERMINEE', 'ANNULEE'].includes(i.statut)) trouver(store.ambulances, i.ambulanceId).statut = 'DISPONIBLE';
+  if (['TERMINEE', 'ANNULEE'].includes(i.statut)) {
+    const m = flotte.missionDe(i.ambulanceId);
+    if (m && m.intervention === i) flotte.liberer(trouver(store.ambulances, i.ambulanceId));
+  }
   res.json(i);
 });
 

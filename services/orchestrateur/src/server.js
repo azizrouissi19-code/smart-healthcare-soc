@@ -123,7 +123,7 @@ app.get('/evenements', (req, res) => {
   res.flushHeaders();
   res.write(`event: bonjour\ndata: ${JSON.stringify({ executions: executions.length })}\n\n`);
   abonnesSSE.add(res);
-  const ping = setInterval(() => res.write(': ping\n\n'), 20000);
+  const ping = setInterval(() => res.write(': ping\n\n'), 5000);
   req.on('close', () => { clearInterval(ping); abonnesSSE.delete(res); });
 });
 
