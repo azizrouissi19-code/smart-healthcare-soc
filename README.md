@@ -38,7 +38,7 @@ powershell -ExecutionPolicy Bypass -File scripts\stop-local.ps1    # arrête la 
 
 ### Tests de bout en bout
 ```bash
-node tests/e2e.mjs            # 39 vérifications via la Gateway (sécurité, 4 protocoles, workflow)
+node tests/e2e.mjs            # 45 vérifications via la Gateway (sécurité, 4 protocoles, workflow)
 ```
 
 ---
@@ -132,7 +132,7 @@ Le patient **P006** a une vignette CNAM expirée, ce qui permet de montrer l'ada
 7. **Dossier & assurance CNAM** : `emettreFeuilleDeSoins`, puis afficher les enveloppes XML échangées.
 8. **Orchestration** : déclencher sur **P006** pour montrer l'étape *feuille de soins* ignorée (droits fermés).
 9. Se reconnecter en **Patient P001**. Seul le portail est visible ; le rendez-vous urgent créé par l'orchestrateur y apparaît.
-10. Lancer `node tests/e2e.mjs` : 39/39.
+10. Lancer `node tests/e2e.mjs` : 45/45.
 
 ---
 

@@ -51,17 +51,30 @@ function exigerPatient(req, res) {
   return p;
 }
 
+// --- Contrôle de propriété --------------------------------------------
+// La Gateway transmet X-Patient-Id quand l'appelant est un patient. Sans cet en-tête
+// (médecin, orchestrateur), pas de restriction : le service n'est joignable que sur le réseau interne.
+const patientAppelant = (req) => req.get('x-patient-id');
+function interdit(req, res, patientId) {
+  const moi = patientAppelant(req);
+  if (!moi || moi === patientId) return false;
+  erreur(res, 403, "Cette ressource appartient à un autre patient");
+  return true;
+}
+
 app.get('/health', (req, res) => res.json({ service: 'rest-portail', statut: 'UP', protocole: 'REST/JSON', rendezVous: store.rendezVous.length }));
 
 // --- Patients (profil) ------------------------------------------------
 app.get(`${BASE}/patients`, (req, res) => res.json(store.patients));
 app.get(`${BASE}/patients/:id`, (req, res) => {
   const p = exigerPatient(req, res); if (!p) return;
+  if (interdit(req, res, p.id)) return;
   res.json({ ...p, _links: { rendezVous: `${BASE}/rendez-vous?patientId=${p.id}`, ordonnances: `${BASE}/ordonnances?patientId=${p.id}` } });
 });
 const CHAMPS_MODIFIABLES = ['telephone', 'email', 'adresse', 'contactUrgence'];
 function majProfil(req, res, complet) {
   const p = exigerPatient(req, res); if (!p) return;
+  if (interdit(req, res, p.id)) return;
   const inconnus = Object.keys(req.body).filter((k) => !CHAMPS_MODIFIABLES.includes(k));
   if (inconnus.length) return erreur(res, 400, 'Champs non modifiables', inconnus);
   if (complet) {
@@ -100,7 +113,8 @@ app.get(`${BASE}/creneaux/:id`, (req, res) => {
 
 // --- Rendez-vous (CRUD) -------------------------------------------
 app.get(`${BASE}/rendez-vous`, (req, res) => {
-  const { patientId, statut } = req.query;
+  const { statut } = req.query;
+  const patientId = patientAppelant(req) || req.query.patientId;
   res.json(store.rendezVous
     .filter((r) => !patientId || r.patientId === patientId)
     .filter((r) => !statut || r.statut === statut)
@@ -109,6 +123,7 @@ app.get(`${BASE}/rendez-vous`, (req, res) => {
 app.get(`${BASE}/rendez-vous/:id`, (req, res) => {
   const r = trouver(store.rendezVous, req.params.id);
   if (!r) return erreur(res, 404, 'Rendez-vous introuvable');
+  if (interdit(req, res, r.patientId)) return;
   res.json(rdvEnrichi(r));
 });
 function reserver(patientId, creneau, motif, priorite = 'NORMALE', source = 'PORTAIL') {
@@ -120,6 +135,7 @@ function reserver(patientId, creneau, motif, priorite = 'NORMALE', source = 'POR
 app.post(`${BASE}/rendez-vous`, (req, res) => {
   const { patientId, creneauId, motif } = req.body || {};
   if (!patientId || !creneauId) return erreur(res, 400, 'patientId et creneauId sont obligatoires');
+  if (interdit(req, res, patientId)) return;
   if (!exigerPatient(req, res)) return;
   const c = trouver(store.creneaux, creneauId);
   if (!c) return erreur(res, 404, 'Créneau introuvable');
@@ -130,6 +146,7 @@ app.post(`${BASE}/rendez-vous`, (req, res) => {
 app.put(`${BASE}/rendez-vous/:id`, (req, res) => {
   const r = trouver(store.rendezVous, req.params.id);
   if (!r) return erreur(res, 404, 'Rendez-vous introuvable');
+  if (interdit(req, res, r.patientId)) return;
   if (r.statut === 'ANNULE') return erreur(res, 409, 'Rendez-vous annulé : modification impossible');
   const { creneauId, motif } = req.body || {};
   if (creneauId && creneauId !== r.creneauId) {
@@ -147,12 +164,14 @@ app.put(`${BASE}/rendez-vous/:id`, (req, res) => {
 app.delete(`${BASE}/rendez-vous/:id`, (req, res) => {
   const r = trouver(store.rendezVous, req.params.id);
   if (!r) return erreur(res, 404, 'Rendez-vous introuvable');
+  if (interdit(req, res, r.patientId)) return;
   if (r.statut !== 'ANNULE') { r.statut = 'ANNULE'; trouver(store.creneaux, r.creneauId).disponible = true; }
   res.status(204).end();
 });
 
 // Réservation automatique du premier créneau disponible (utilisée par l'orchestrateur)
 app.post(`${BASE}/rendez-vous/urgence`, (req, res) => {
+  if (patientAppelant(req)) return erreur(res, 403, "Réservation d'urgence réservée à l'orchestrateur et aux soignants");
   const { patientId, specialite = 'URGENCES', motif } = req.body || {};
   if (!patientId) return erreur(res, 400, 'patientId obligatoire');
   if (!exigerPatient(req, res)) return;
@@ -168,7 +187,8 @@ app.post(`${BASE}/rendez-vous/urgence`, (req, res) => {
 
 // --- Ordonnances -----------------------------------------------------
 app.get(`${BASE}/ordonnances`, (req, res) => {
-  const { patientId, statut } = req.query;
+  const { statut } = req.query;
+  const patientId = patientAppelant(req) || req.query.patientId;
   res.json(store.ordonnances
     .filter((o) => !patientId || o.patientId === patientId)
     .filter((o) => !statut || o.statut === statut)
@@ -177,6 +197,7 @@ app.get(`${BASE}/ordonnances`, (req, res) => {
 app.get(`${BASE}/ordonnances/:id`, (req, res) => {
   const o = trouver(store.ordonnances, req.params.id);
   if (!o) return erreur(res, 404, 'Ordonnance introuvable');
+  if (interdit(req, res, o.patientId)) return;
   res.json({ ...o, medecin: medecin(o.medecinId).nom });
 });
 

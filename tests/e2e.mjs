@@ -61,6 +61,18 @@ const profil = await http('PATCH', '/api/portail/patients/P001', { token: patien
 verifier('PATCH /patients/{id} (mise à jour du profil)', profil.status === 200 && profil.data.telephone === '+216 22 000 111');
 verifier('validation : champ non modifiable → 400', (await http('PATCH', '/api/portail/patients/P001', { token: patient, json: { nom: 'X' } })).status === 400);
 
+// Contrôle de propriété : P001 ne touche pas aux ressources de P002
+const libre = (await http('GET', '/api/portail/creneaux?disponible=true&limite=2', { token: medecin })).data;
+const autre = (await http('POST', '/api/portail/rendez-vous', { token: medecin, json: { patientId: 'P002', creneauId: libre[0].id } })).data;
+const chemin = `/api/portail/rendez-vous/${autre.id}`;
+verifier("lire le rendez-vous d'un autre patient → 403", (await http('GET', chemin, { token: patient })).status === 403);
+verifier("modifier ou annuler celui d'un autre → 403", (await http('PUT', chemin, { token: patient, json: { motif: 'x' } })).status === 403 && (await http('DELETE', chemin, { token: patient })).status === 403);
+verifier("le rendez-vous de l'autre patient est intact", (await http('GET', chemin, { token: medecin })).data.statut === 'CONFIRME');
+verifier("réserver au nom d'un autre patient → 403", (await http('POST', '/api/portail/rendez-vous', { token: patient, json: { patientId: 'P002', creneauId: libre[1].id } })).status === 403);
+verifier("lire l'ordonnance d'un autre → 403, la sienne → 200", (await http('GET', '/api/portail/ordonnances/ORD-0003', { token: patient })).status === 403 && (await http('GET', '/api/portail/ordonnances/ORD-0001', { token: patient })).status === 200);
+verifier("réservation d'urgence interdite à un patient → 403", (await http('POST', '/api/portail/rendez-vous/urgence', { token: patient, json: { patientId: 'P001' } })).status === 403);
+await http('DELETE', chemin, { token: medecin });
+
 console.log('\n3. Service SOAP — dossier patient & CNAM');
 const wsdl = await http('GET', '/soap/dossier?wsdl');
 verifier('WSDL publié par la Gateway', wsdl.status === 200 && String(wsdl.data).includes('DossierPatientService'));

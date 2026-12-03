@@ -27,6 +27,7 @@ components:
     IdChemin: { name: id, in: path, required: true, schema: { type: string } }
   responses:
     Erreur400: { description: Requête invalide, content: { application/json: { schema: { $ref: '#/components/schemas/Erreur' } } } }
+    Erreur403: { description: Ressource appartenant à un autre patient, content: { application/json: { schema: { $ref: '#/components/schemas/Erreur' } } } }
     Erreur404: { description: Ressource introuvable, content: { application/json: { schema: { $ref: '#/components/schemas/Erreur' } } } }
     Erreur409: { description: Conflit (créneau déjà pris, aucune ambulance...), content: { application/json: { schema: { $ref: '#/components/schemas/Erreur' } } } }
   schemas:
@@ -216,6 +217,7 @@ paths:
       summary: Profil d'un patient
       responses:
         '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Patient' } } } }
+        '403': { $ref: '#/components/responses/Erreur403' }
         '404': { $ref: '#/components/responses/Erreur404' }
     put:
       tags: [Patients]
@@ -224,6 +226,7 @@ paths:
       responses:
         '200': { description: Profil mis à jour, content: { application/json: { schema: { $ref: '#/components/schemas/Patient' } } } }
         '400': { $ref: '#/components/responses/Erreur400' }
+        '403': { $ref: '#/components/responses/Erreur403' }
         '404': { $ref: '#/components/responses/Erreur404' }
     patch:
       tags: [Patients]
@@ -232,6 +235,7 @@ paths:
       responses:
         '200': { description: Profil mis à jour, content: { application/json: { schema: { $ref: '#/components/schemas/Patient' } } } }
         '400': { $ref: '#/components/responses/Erreur400' }
+        '403': { $ref: '#/components/responses/Erreur403' }
         '404': { $ref: '#/components/responses/Erreur404' }
   /medecins:
     get:
@@ -277,6 +281,7 @@ paths:
       responses:
         '201': { description: Rendez-vous créé (en-tête Location), content: { application/json: { schema: { $ref: '#/components/schemas/RendezVous' } } } }
         '400': { $ref: '#/components/responses/Erreur400' }
+        '403': { $ref: '#/components/responses/Erreur403' }
         '404': { $ref: '#/components/responses/Erreur404' }
         '409': { $ref: '#/components/responses/Erreur409' }
   /rendez-vous/{id}:
@@ -286,6 +291,7 @@ paths:
       summary: Détail d'un rendez-vous
       responses:
         '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/RendezVous' } } } }
+        '403': { $ref: '#/components/responses/Erreur403' }
         '404': { $ref: '#/components/responses/Erreur404' }
     put:
       tags: [Rendez-vous]
@@ -293,6 +299,7 @@ paths:
       requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/ModificationRendezVous' } } } }
       responses:
         '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/RendezVous' } } } }
+        '403': { $ref: '#/components/responses/Erreur403' }
         '404': { $ref: '#/components/responses/Erreur404' }
         '409': { $ref: '#/components/responses/Erreur409' }
     delete:
@@ -300,6 +307,7 @@ paths:
       summary: Annuler un rendez-vous (libère le créneau)
       responses:
         '204': { description: Annulé }
+        '403': { $ref: '#/components/responses/Erreur403' }
         '404': { $ref: '#/components/responses/Erreur404' }
   /rendez-vous/urgence:
     post:
@@ -308,6 +316,7 @@ paths:
       requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/DemandeUrgence' } } } }
       responses:
         '201': { description: Rendez-vous urgent créé, content: { application/json: { schema: { $ref: '#/components/schemas/RendezVous' } } } }
+        '403': { $ref: '#/components/responses/Erreur403' }
         '404': { $ref: '#/components/responses/Erreur404' }
         '409': { $ref: '#/components/responses/Erreur409' }
   /ordonnances:
@@ -326,6 +335,7 @@ paths:
       summary: Détail d'une ordonnance
       responses:
         '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Ordonnance' } } } }
+        '403': { $ref: '#/components/responses/Erreur403' }
         '404': { $ref: '#/components/responses/Erreur404' }
   /ambulances:
     get:
